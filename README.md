@@ -10,7 +10,7 @@ Each one is a single offline HTML page. They are hosted on GitHub Pages:
 | Folder | What it holds |
 | --- | --- |
 | `index.html` | Homepage that links every module, grouped by course |
-| `bio-7-8/` | 7th & 8th grade Biology modules, one folder per block (`2.4-diffusion-osmosis/`, `2.5-active-transport/`, `3.2-light-reactions/`) |
+| `bio-7-8/` | 7th & 8th grade Biology modules, one folder per block (`2.4-diffusion-osmosis/`, `2.5-active-transport/`, `3.2-light-reactions/`, `3.3-calvin-cycle/`) |
 | `earth-6/` | 6th grade Earth & Space modules (`convection-tank/`) |
 | `engineering/` | Autodesk Fusion build instructions (`fin-heat-sink/`, `hose-barb/`) |
 | `cell-research-project/` | 7/8 Cell Research Project manual (live link, do not move) |

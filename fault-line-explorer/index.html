@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<title>Fault Line Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Block 1.12 Faults and Earthquakes. Layout: same as the 7th & 8th grade modules. Step list on the left, one step at a time on the right. */
+:root{
+ --bg:#f2f4f3;--panel:#ffffff;--ink:#1b2120;--muted:#56605d;--line:#d0d8d5;--soft:#e8edeb;
+ --accent:#1d5fd1;--accent-ink:#ffffff;--ok:#067647;--okbg:#e7f6ee;--bad:#b42318;--badbg:#fdecea;
+ --write:#fff6d2;--writeline:#c99a06;
+ --sky:#e6f1fa;--sea:#8cc2ea;--seadeep:#4f8fc6;--ocrust:#46525e;--ccrust:#b48d5c;--land:#7fae63;--land2:#c4a46e;
+ --mantle:#c8743d;--cool:#8a5638;--magma:#e5391b;--core:#ffc531;--normal:#28384a;--l1:#d9b779;--l2:#b9774a;--l3:#9aa38a;--l4:#7d6a58;--grass:#8fbf6a;--road:#4b4f55;--reversed:#e7edf3;--onmantle:#fff8ef;--mark:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){
+ --bg:#0f1312;--panel:#171d1c;--ink:#e6ebe9;--muted:#a1ada9;--line:#2c3634;--soft:#1f2726;
+ --accent:#5a95ff;--accent-ink:#0b1220;--ok:#4ade80;--okbg:#12291c;--bad:#f87171;--badbg:#2e1515;
+ --write:#2a2613;--writeline:#e0b43a;
+ --sky:#14202b;--sea:#285a86;--seadeep:#1b3f60;--ocrust:#7d8a96;--ccrust:#a7834f;--land:#5d8c48;--land2:#8f7448;
+ --mantle:#a65a2c;--cool:#6b3f27;--magma:#ff5a33;--core:#f0b323;--normal:#0d151d;--l1:#a88a52;--l2:#8f5a37;--l3:#6f7862;--l4:#5c4d40;--grass:#4f7a3a;--road:#c9cdd2;--reversed:#c8d3de;--onmantle:#fff8ef;--mark:#e9eef2;
+ color-scheme:dark;
+ }
+}
+:root[data-theme="dark"]{
+ --bg:#0f1312;--panel:#171d1c;--ink:#e6ebe9;--muted:#a1ada9;--line:#2c3634;--soft:#1f2726;
+ --accent:#5a95ff;--accent-ink:#0b1220;--ok:#4ade80;--okbg:#12291c;--bad:#f87171;--badbg:#2e1515;
+ --write:#2a2613;--writeline:#e0b43a;
+ --sky:#14202b;--sea:#285a86;--seadeep:#1b3f60;--ocrust:#7d8a96;--ccrust:#a7834f;--land:#5d8c48;--land2:#8f7448;
+ --mantle:#a65a2c;--cool:#6b3f27;--magma:#ff5a33;--core:#f0b323;--normal:#0d151d;--l1:#a88a52;--l2:#8f5a37;--l3:#6f7862;--l4:#5c4d40;--grass:#4f7a3a;--road:#c9cdd2;--reversed:#c8d3de;--onmantle:#fff8ef;--mark:#e9eef2;
+ color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input{font:inherit}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding-block:14px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:10px}
+aside h1{font-size:17px;margin:0 6px 2px}
+aside .sub{font-size:13px;color:var(--muted);margin:0 6px 12px}
+aside ol{list-style:none;margin:0;padding:0}
+aside li button{width:100%;text-align:left;border:none;background:none;color:var(--ink);padding:7px 8px;border-radius:7px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:14px}
+aside li button:hover{background:var(--soft)}
+aside li button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+aside .part{font-size:12px;font-weight:700;color:var(--muted);margin:10px 8px 2px;text-transform:uppercase;letter-spacing:.04em}
+aside .mark{width:18px;flex:0 0 18px;text-align:center}
+main{padding-block:18px 40px;padding-left:22px;padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1000px;min-width:0}
+.stepno{font-size:13px;color:var(--muted);font-weight:600}
+h2{font-size:24px;margin:2px 0 10px;text-wrap:balance}
+.do{background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.do b.t{display:block;color:var(--accent);margin-bottom:2px}
+.do ol{margin:4px 0 0;padding-left:22px}
+.do li{margin:3px 0}
+.write{background:var(--write);border-left:5px solid var(--writeline);border-radius:6px;padding:8px 12px;margin:12px 0;font-weight:600}
+.write::before{content:"\270E Write in your packet: ";font-weight:800}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:var(--sky);max-width:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 0 0}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--panel);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sel{outline:3px solid var(--writeline);outline-offset:1px}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--writeline);outline-offset:2px}
+.read{font-size:17px;font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;margin:10px 0;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:center}
+th{background:var(--soft)}
+td.big{font-weight:700;font-size:17px;min-width:52px}
+.check{background:var(--soft);border-radius:10px;padding:10px 14px;margin:16px 0}
+.check b.t{display:block;margin-bottom:6px}
+.check label{display:block;padding:6px 8px;border-radius:6px;cursor:pointer}
+.check label:hover{background:var(--panel)}
+.fb{margin-top:6px;padding:6px 10px;border-radius:6px;font-weight:600;display:none}
+.fb.ok{display:block;background:var(--okbg);color:var(--ok)}
+.fb.bad{display:block;background:var(--badbg);color:var(--bad)}
+.nav{display:flex;justify-content:space-between;margin-top:22px;gap:10px}
+.muted{color:var(--muted)}
+input.num{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);text-align:right}
+input[type=range]{width:min(360px,100%)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.card h3{margin:0 0 2px;font-size:17px}
+.card p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.card .opts{display:flex;flex-wrap:wrap;gap:6px}
+.card .opts .btn{padding:5px 10px;font-size:14px}
+.card.right{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.card .msg{font-size:14px;font-weight:600;margin-top:6px;min-height:1.2em}
+.card .msg.ok{color:var(--ok)}.card .msg.bad{color:var(--bad)}
+.formula{font:600 17px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:8px 12px;display:inline-block;margin:6px 0}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--writeline);color:#1b1500;border-radius:5px;padding:2px 7px;vertical-align:3px;margin-left:6px}
+.info{font-size:17px;font-weight:600;min-height:3.2em;margin:8px 0 0}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}aside ol{display:flex;flex-wrap:wrap;gap:4px}aside .part{display:none}aside li button{font-size:13px;padding:5px 7px}main{padding-left:max(16px,env(safe-area-inset-left,0px))}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+<aside>
+ <h1>Fault Line Explorer</h1>
+ <p class="sub">Block 1.12 &middot; Work alone, top to bottom.</p>
+ <ol id="toc"></ol>
+</aside>
+<main id="main"></main>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- helpers
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+const $=(s,el=document)=>el.querySelector(s);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const TOK=["l1","l2","l3","l4","grass","road","sky","sea","seadeep","ocrust","ccrust","land","land2","mantle","cool","magma","core","normal","reversed","onmantle","ink","muted","line","panel","accent","mark","writeline","soft"];
+const P={};function pal(){for(const k of TOK)P[k]=css("--"+k);}
+const done={};let cur=0,anim=null;
+function stopAnim(){if(anim)cancelAnimationFrame(anim);anim=null;}
+function loop(fn){stopAnim();const f=()=>{if(fn()!==false)anim=requestAnimationFrame(f);else anim=null;};anim=requestAnimationFrame(f);}
+function canvas(w,h){const c=document.createElement("canvas");const d=Math.min(2,window.devicePixelRatio||1);c.width=w*d;c.height=h*d;c.getContext("2d").scale(d,d);return c;}
+function el(html){const d=document.createElement("div");d.innerHTML=html;return d;}
+function stage(){const s=document.createElement("div");s.className="stage";return s;}
+function circle(g,x,y,r,fill){g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=fill;g.fill();}
+function label(g,t,x,y,opt={}){g.font=(opt.bold?"bold ":"")+(opt.size||14)+"px system-ui,sans-serif";g.textAlign=opt.align||"left";g.fillStyle=opt.color||P.ink;g.fillText(t,x,y);g.textAlign="left";}
+function arrow(g,x1,y1,x2,y2,col,w=4){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1),h=w*3.2;g.beginPath();g.moveTo(x2+Math.cos(a)*2,y2+Math.sin(a)*2);g.lineTo(x2-h*Math.cos(a-0.5),y2-h*Math.sin(a-0.5));g.lineTo(x2-h*Math.cos(a+0.5),y2-h*Math.sin(a+0.5));g.closePath();g.fill();}
+function fmt(n){return n.toLocaleString("en-US");}
+function mark(id){done[id]=true;toc();}
+function check(id,q,opts,right,why){
+ const box=document.createElement("div");box.className="check";
+ box.innerHTML=`<b class="t">Check yourself: ${q}</b>`+opts.map((o,i)=>`<label><input type="radio" name="${id}" id="${id}${i}" value="${i}"> ${o}</label>`).join("")+`<div class="fb"></div>`;
+ box.addEventListener("change",e=>{const fb=$(".fb",box),ok=+e.target.value===right;fb.className="fb "+(ok?"ok":"bad");fb.textContent=ok?"Correct. "+why:"Not quite. Look at the animation again and try another answer.";if(ok)mark(STEPS[cur].id);});
+ return box;
+}
+function numCheck(id,q,unit,want,tol,why,hint){
+ const box=document.createElement("div");box.className="check";
+ box.innerHTML=`<b class="t">Check yourself: ${q}</b><div class="ctrl" style="margin:4px 0 0"><input class="num" id="${id}" inputmode="decimal" placeholder="?"> <span>${unit}</span><button class="btn ghost" id="${id}b">Check</button></div><div class="fb"></div>`;
+ $("#"+id+"b",box).onclick=()=>{const v=parseFloat(($("#"+id,box).value||"").replace(/,/g,"")),fb=$(".fb",box);
+  if(isNaN(v)){fb.className="fb bad";fb.textContent="Type a number first.";return;}
+  const ok=Math.abs(v-want)<=tol;fb.className="fb "+(ok?"ok":"bad");fb.textContent=ok?"Correct. "+why:hint;if(ok)mark(STEPS[cur].id);};
+ return box;
+}
+
+// ---------------------------------------------------------------- steps
+const STEPS=[
+ {id:"start",part:"Start",title:"How this works",render:rStart},
+ {id:"a",part:"A. Stress",title:"A. Push, pull, slide",render:rStress},
+ {id:"b",part:"A. Stress",title:"B. Read the rocks",render:rRead},
+ {id:"c",part:"B. Earthquakes",title:"C. Stick and slip",render:rStick},
+ {id:"d",part:"B. Earthquakes",title:"D. Focus and epicenter",render:rFocus},
+ {id:"e",part:"B. Earthquakes",title:"E. How big was it?",render:rMag},
+ {id:"f",part:"C. Apply it",title:"F. Name that fault",render:rNameF},
+ {id:"x",part:"Challenge",title:"Challenge: the power of 10",render:rLog},
+ {id:"end",part:"Finish",title:"Finished",render:rEnd},
+];
+function toc(){
+ const ol=$("#toc");ol.innerHTML="";let last="";
+ STEPS.forEach((s,i)=>{
+  if(s.part!==last&&s.part!=="Start"&&s.part!=="Finish"){const p=document.createElement("li");p.className="part";p.textContent=s.part;ol.appendChild(p);}
+  last=s.part;
+  const li=document.createElement("li"),b=document.createElement("button");
+  b.innerHTML=`<span class="mark">${done[s.id]?"✔":i===cur?"▶":"○"}</span>${s.title}`;
+  if(i===cur)b.className="on";b.onclick=()=>go(i);li.appendChild(b);ol.appendChild(li);
+ });
+}
+function go(i){
+ stopAnim();cur=Math.max(0,Math.min(STEPS.length-1,i));
+ const m=$("#main");m.innerHTML="";const s=STEPS[cur];
+ m.appendChild(el(`<div class="stepno">Step ${cur+1} of ${STEPS.length}</div><h2>${s.title}${s.id==="x"?'<span class="badge">optional</span>':""}</h2>`));
+ pal();s.render(m);
+ const nav=el(`<div class="nav"><button class="btn ghost" id="back">&larr; Back</button><button class="btn" id="next">Next step &rarr;</button></div>`);
+ m.appendChild(nav);$("#back").disabled=cur===0;$("#next").disabled=cur===STEPS.length-1;
+ $("#back").onclick=()=>go(cur-1);$("#next").onclick=()=>go(cur+1);
+ toc();window.scrollTo(0,0);
+}
+
+// ---------------------------------------------------------------- drawing: rock blocks
+const LAYERS=["l1","l2","l3","l4"];
+function strata(g,x,y,w,h){for(let i=0;i<4;i++){g.fillStyle=P[LAYERS[i]];g.fillRect(x-80,y+i*h/4,w+160,h/4+1);}g.strokeStyle=P.ink;g.globalAlpha=0.25;g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(x-80,y+i*h/4);g.lineTo(x+w+80,y+i*h/4);g.stroke();}g.globalAlpha=1;}
+// Cross-section with a fault dipping to the right. kind: "normal" | "reverse". s: 0..1 slip. flip mirrors it.
+function faultSection(g,x,y,w,h,kind,s,flip,labels){
+ const ft=x+w*0.40,fb=x+w*0.60,len=Math.hypot(fb-ft,h),ux=(fb-ft)/len,uy=h/len,D=Math.min(46,h*0.42)*s*(kind==="normal"?1:-1),ext=90,ex=ux/uy*ext;
+ g.save();if(flip){g.translate(2*x+w,0);g.scale(-1,1);}
+ g.save();g.beginPath();g.rect(x,y-60,w,h+60);g.clip();
+ g.save();g.beginPath();g.moveTo(x,y);g.lineTo(ft,y);g.lineTo(fb,y+h);g.lineTo(x,y+h);g.closePath();g.clip();strata(g,x,y,w,h);g.restore();
+ g.save();g.translate(D*ux,D*uy);g.beginPath();g.moveTo(ft,y);g.lineTo(x+w+80,y);g.lineTo(x+w+80,y+h+ext);g.lineTo(fb+ex,y+h+ext);g.closePath();g.clip();strata(g,x,y,w,h);g.fillStyle=P.l4;g.fillRect(x-80,y+h,w+200,ext+2);g.restore();
+ g.strokeStyle=P.magma;g.lineWidth=3;const up=Math.min(0,D);g.beginPath();g.moveTo(ft+up*ux,y+up*uy);g.lineTo(fb,y+h);g.stroke();
+ g.restore();
+ g.strokeStyle=P.ink;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y+h);g.lineTo(x+w,y+h);g.stroke();
+ g.restore();
+ if(labels){
+  const hx=flip?x+w*0.18:x+w*0.82,fx=flip?x+w*0.82:x+w*0.18;
+  label(g,"Hanging wall",hx,y+h+18,{bold:true,align:"center",size:13});label(g,"Footwall",fx,y+h+18,{bold:true,align:"center",size:13});
+ }
+}
+// Map view of a strike-slip fault with a road crossing it. s: 0..1 slip, bend: 0..1 elastic bend before the break.
+function strikeMap(g,x,y,w,h,s,bend,flip){
+ const my=y+h/2,D=Math.min(60,w*0.2)*s*(flip?-1:1),B=Math.min(60,w*0.2)*bend*(flip?-1:1);
+ g.fillStyle=P.grass;g.fillRect(x,y,w,h);
+ g.strokeStyle=P.road;g.lineWidth=Math.max(6,h*0.08);g.beginPath();
+ for(let yy=y;yy<=y+h;yy+=3){const up=yy<my,side=up?-1:1;const far=Math.tanh(Math.abs(yy-my)/(h*0.2));const dx=side*(D/2)+side*(B/2)*far;const xx=x+w/2+dx;yy===y?g.moveTo(xx,yy):g.lineTo(xx,yy);}
+ g.stroke();
+ g.strokeStyle=P.magma;g.lineWidth=3;g.setLineDash([10,7]);g.beginPath();g.moveTo(x,my);g.lineTo(x+w,my);g.stroke();g.setLineDash([]);
+}
+
+// ---------------------------------------------------------------- start
+function rStart(m){
+ m.appendChild(el(`<div class="do"><b class="t">Read this first</b><ol>
+ <li>You work <b>alone</b>, at your own pace, from Step 1 to Step ${STEPS.length}. Use the <b>Next step</b> button at the bottom of each page.</li>
+ <li>Blue boxes tell you exactly what to click. Yellow boxes tell you what to <b>write in your packet</b>.</li>
+ <li>The <b>Check yourself</b> questions give instant feedback. A check mark appears in the list on the left when you get one right.</li>
+ <li>Every student sees the same numbers. Press <b>Start over</b> to watch any animation again.</li></ol></div>
+ <p>Today's question: <b>why does rock suddenly break, and what decides how strong the earthquake is?</b> Last class you watched a fence snap across a fault. Today you find out what is happening inside the rock.</p>
+ <p class="muted">Finished early? The last step, <b>Challenge: the power of 10</b>, goes with the extension page at the back of your packet.</p>`));
+ done.start=true;
+}
+
+// ---------------------------------------------------------------- A. stress
+const STRESS={
+ tension:{name:"Tension (pulling apart)",fault:"Normal fault",info:"Tension stretches the rock until it cracks. The hanging wall slides DOWN. This is a normal fault, common where plates pull apart (divergent boundaries)."},
+ compression:{name:"Compression (pushing together)",fault:"Reverse fault",info:"Compression squeezes the rock until it cracks. The hanging wall is pushed UP. This is a reverse fault, common where plates collide (convergent boundaries)."},
+ shear:{name:"Shear (sliding past)",fault:"Strike-slip fault",info:"Shear drags the two sides in opposite directions. The road bends, then snaps and the sides slide sideways. This is a strike-slip fault, found at transform boundaries. (Seen from above.)"},
+};
+function rStress(m){
+ m.appendChild(el(`<div class="do"><b class="t">Do this</b><ol>
+ <li>The block shows layers of rock deep underground. Press each of the 3 buttons to put a different <b>stress</b> on it.</li>
+ <li>Watch it bend first, then break. The crack is a <b>fault</b>. A summary appears when the animation ends.</li>
+ <li>Fill in Table 1 for all 3 stresses.</li></ol></div>`));
+ const st=stage();
+ const pick=el(`<div class="ctrl" style="margin:0 0 10px">${Object.entries(STRESS).map(([k,v])=>`<button class="btn ghost" data-k="${k}">${v.name}</button>`).join("")}</div>`);
+ const c=canvas(720,320),info=el("");info.className="info";
+ st.append(pick,c,info);m.appendChild(st);
+ m.appendChild(el(`<div class="write">Table 1: what each stress does to rock and the fault it makes. Then answer Q1.</div>`));
+ m.appendChild(check("ca","In a normal fault, which way does the hanging wall move?",["Up","Down","Sideways","It does not move"],1,"In a normal fault the hanging wall slides down, because tension is pulling the rock apart and making room."));
+ const g=c.getContext("2d");let mode=null,p=0;
+ const X=200,Y=90,W=320,H=170;
+ const draw=()=>{
+  g.fillStyle=P.sky;g.fillRect(0,0,720,320);
+  if(!mode){label(g,"Pick a stress above.",360,160,{bold:true,align:"center",size:18});return;}
+  const e=Math.min(1,p/0.5),s=p<0.5?0:Math.min(1,(p-0.5)/0.4);
+  if(mode==="shear"){
+   strikeMap(g,X,Y-30,W,H+50,s,s>0?0:e,false);
+   const a=18+10*e;arrow(g,X+W*0.75,Y-55,X+W*0.75-a*2,Y-55,P.ink,4);arrow(g,X+W*0.25,Y+H+35,X+W*0.25+a*2,Y+H+35,P.ink,4);
+   label(g,"Road (seen from above)",X+W+14,Y+10,{bold:true});label(g,"Fault",X+W+14,Y+H/2-10+12,{bold:true,color:P.magma});
+  }else{
+   g.save();const k=mode==="tension"?1:-1;
+   if(s===0){g.translate(X+W/2,Y+H/2);g.scale(1+0.08*k*e,1-0.04*k*e);g.translate(-(X+W/2),-(Y+H/2));
+    g.save();g.beginPath();g.rect(X,Y,W,H);g.clip();strata(g,X,Y,W,H);g.restore();g.strokeStyle=P.ink;g.lineWidth=2;g.strokeRect(X,Y,W,H);}
+   g.restore();
+   if(s>0){faultSection(g,X,Y,W,H,mode==="tension"?"normal":"reverse",s,false,true);}
+   const a=30+20*e;
+   if(k>0){arrow(g,X-20,Y+H/2,X-20-a,Y+H/2,P.ink,5);arrow(g,X+W+20,Y+H/2,X+W+20+a,Y+H/2,P.ink,5);}
+   else{arrow(g,X-20-a,Y+H/2,X-20,Y+H/2,P.ink,5);arrow(g,X+W+20+a,Y+H/2,X+W+20,Y+H/2,P.ink,5);}
+   label(g,"Ground surface",X,Y-12,{size:13,color:P.muted});
+  }
+  if(p>=0.5&&p<0.62)label(g,"CRACK!",20,40,{bold:true,size:26,color:P.magma});
+  if(p>=1)label(g,STRESS[mode].fault,20,34,{bold:true,size:20});
+ };
+ pick.onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.k;pick.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));info.innerHTML="";p=0;
+  loop(()=>{p=Math.min(1,p+1/260);draw();if(p>=1){info.innerHTML=`<b>${STRESS[mode].name} &rarr; ${STRESS[mode].fault}.</b> `+STRESS[mode].info;return false;}});};
+ draw();
+}
+
+// ---------------------------------------------------------------- B. read the rocks
+const READ=[{k:"normal",f:false},{k:"reverse",f:true},{k:"strike",f:false},{k:"normal",f:true},{k:"reverse",f:false},{k:"strike",f:true}];
+const FT=["Normal","Reverse","Strike-slip"],FK=["normal","reverse","strike"];
+function rRead(m){
+ m.appendChild(el(`<div class="do"><b class="t">Do this</b><ol>
+ <li>Each picture shows rock layers that have already been broken by a fault. Pictures 1, 2, 4 and 5 are slices from the side. Pictures 3 and 6 are seen from above.</li>
+ <li>Find the <b>hanging wall</b>. Follow one colored layer across the fault. Did the hanging wall end up lower (normal) or higher (reverse)?</li>
+ <li>Get all 6 right (green), then fill in Table 2.</li></ol></div>`));
+ const grid=el(`<div class="cards">${READ.map((r,i)=>`<div class="card" id="R${i}"><h3>Fault ${i+1}</h3><div class="cv"></div><div class="opts" style="margin-top:8px">${FT.map((t,j)=>`<button class="btn ghost" data-i="${i}" data-j="${j}">${t}</button>`).join("")}</div><div class="msg"></div></div>`).join("")}</div>`);
+ m.appendChild(grid);
+ m.appendChild(el(`<div class="write">Table 2: the fault type for pictures 1 to 6. Then answer Q2.</div>`));
+ READ.forEach((r,i)=>{const c=canvas(280,170),g=c.getContext("2d");g.fillStyle=P.sky;g.fillRect(0,0,280,170);
+  if(r.k==="strike"){strikeMap(g,20,10,240,140,1,0,r.f);label(g,"Road, seen from above",140,166,{size:12,align:"center",color:P.muted});}
+  else faultSection(g,30,46,220,96,r.k,1,r.f,true);
+  $(`#R${i} .cv`,grid).appendChild(c);});
+ const right=new Set();
+ grid.onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,j=+b.dataset.j,card=$("#R"+i,grid),msg=$(".msg",card);
+  card.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+  if(FK[j]===READ[i].k){right.add(i);card.classList.add("right");msg.className="msg ok";msg.textContent="Correct: "+FT[j].toLowerCase()+" fault.";}
+  else{right.delete(i);card.classList.remove("right");msg.className="msg bad";msg.textContent=READ[i].k==="strike"?"Is this a side view or a view from above?":"Follow one layer. Is the hanging wall side higher or lower?";}
+  if(right.size===READ.length)mark("b");};
+}
+
+// ---------------------------------------------------------------- C. stick-slip
+const ROCK={weak:{name:"Normal rock",Fs:10},strong:{name:"Strong, locked rock",Fs:14}};
+const K=2,FD=2,RUN=30;
+function simStick(Fs){const ev=[];let t=0,b=0,dt=0.01;for(let i=0;i<=RUN/dt;i++){t=i*dt;const mpos=t;if(K*(mpos-b)>=Fs-1e-9){const nb=mpos-FD/K;ev.push({t:Math.round(t*10)/10,d:Math.round((nb-b)*10)/10});b=nb;}}return ev;}
+function rStick(m){
+ m.appendChild(el(`<div class="do"><b class="t">Do this</b><ol>
+ <li>This is a model of a fault. A motor pulls a spring at a steady speed. The spring pulls a block sitting on rough sandpaper. The sandpaper is the friction that locks a real fault.</li>
+ <li>Choose <b>Normal rock</b> and press <b>Run 30 seconds</b>. Watch the force graph. Every sudden drop is a slip: an earthquake.</li>
+ <li>Then choose <b>Strong, locked rock</b> and run it again. The table fills in after each run.</li></ol></div>`));
+ const st=stage(),c=canvas(720,340);
+ const ctrl=el(`<div class="ctrl"><button class="btn ghost sel" data-r="weak">Normal rock</button><button class="btn ghost" data-r="strong">Strong, locked rock</button><button class="btn" id="go">Run 30 seconds</button><span class="read" id="rd"></span></div>`);
+ const tbl=el(`<div class="tw"><table><tr><th>Rock</th><th>Force needed to slip (N)</th><th>Slips in 30 s</th><th>Time between slips (s)</th><th>Size of each slip (cm)</th></tr>${Object.entries(ROCK).map(([k,v])=>`<tr><td>${v.name}</td><td class="big" id="f_${k}"></td><td class="big" id="n_${k}"></td><td class="big" id="t_${k}"></td><td class="big" id="d_${k}"></td></tr>`).join("")}</table></div>`);
+ st.append(c,ctrl,tbl);m.appendChild(st);
+ m.appendChild(el(`<div class="write">Table 3: copy both rows. Then answer Q3 and Q4.</div>`));
+ m.appendChild(check("cc","The strong, locked rock had fewer slips. What was different about each slip?",["Each slip was smaller.","Each slip was bigger, because more stress built up before it broke.","There was no difference.","It never slipped at all."],1,"Rock that can hold more stress waits longer, then releases more at once. Faults that stay locked for a long time can make the biggest earthquakes."));
+ const g=c.getContext("2d");let rock="weak",t=0,b=0,trace=[],flash=0,evs=[];
+ const GX0=60,GX1=700,GY0=318,GY1=160,FMAX=16;
+ const draw=()=>{
+  const F=K*(t-b);
+  g.fillStyle=P.sky;g.fillRect(0,0,720,340);
+  // apparatus
+  g.fillStyle=P.l4;g.fillRect(20,104,680,14);g.strokeStyle=P.ink;g.globalAlpha=0.3;for(let x=24;x<700;x+=8){g.beginPath();g.moveTo(x,104);g.lineTo(x+4,118);g.stroke();}g.globalAlpha=1;
+  const bx=40+5*b,hx=bx+70+120+5*(t-b);
+  g.fillStyle=P.l2;g.fillRect(bx,64,70,40);g.strokeStyle=P.ink;g.lineWidth=2;g.strokeRect(bx,64,70,40);label(g,"Block",bx+35,89,{bold:true,align:"center",size:13});
+  g.strokeStyle=P.ink;g.lineWidth=2;g.beginPath();const sx0=bx+70,sx1=hx,n=14;g.moveTo(sx0,84);for(let i=1;i<n;i++){g.lineTo(sx0+(sx1-sx0)*i/n,84+(i%2?-10:10));}g.lineTo(sx1,84);g.stroke();
+  g.fillStyle=P.accent;g.fillRect(hx,70,16,28);label(g,"Motor pulls →",hx+22,89,{bold:true,size:13});
+  label(g,"Sandpaper (friction)",24,136,{size:12,color:P.muted});
+  if(flash>0){g.globalAlpha=Math.min(1,flash/20);label(g,"SLIP!",bx+35,52,{bold:true,size:20,align:"center",color:P.magma});g.globalAlpha=1;}
+  // graph
+  g.strokeStyle=P.line;g.lineWidth=1;for(let f=0;f<=FMAX;f+=2){const y=GY0-(GY0-GY1)*f/FMAX;g.beginPath();g.moveTo(GX0,y);g.lineTo(GX1,y);g.stroke();label(g,f+"",GX0-6,y+4,{size:11,align:"right",color:P.muted});}
+  for(let s=0;s<=RUN;s+=5){const x=GX0+(GX1-GX0)*s/RUN;label(g,s+" s",x,GY0+14,{size:11,align:"center",color:P.muted});}
+  label(g,"Force on the spring (N)",GX0,GY1-8,{size:12,bold:true});
+  const Fs=ROCK[rock].Fs,yS=GY0-(GY0-GY1)*Fs/FMAX;g.setLineDash([6,5]);g.strokeStyle=P.magma;g.beginPath();g.moveTo(GX0,yS);g.lineTo(GX1,yS);g.stroke();g.setLineDash([]);label(g,"breaking point",GX1,yS-5,{size:11,align:"right",color:P.magma});
+  g.strokeStyle=P.accent;g.lineWidth=2.5;g.beginPath();trace.forEach(([tt,ff],i)=>{const x=GX0+(GX1-GX0)*tt/RUN,y=GY0-(GY0-GY1)*ff/FMAX;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+  $("#rd",ctrl).textContent=`t = ${t.toFixed(1)} s · force: ${F.toFixed(1)} N · slips: ${evs.length}`;
+ };
+ const reset=()=>{stopAnim();t=0;b=0;trace=[[0,0]];flash=0;evs=[];draw();};
+ ctrl.onclick=e=>{const r=e.target.dataset.r;if(!r)return;rock=r;ctrl.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("sel",x.dataset.r===r));reset();};
+ $("#go",ctrl).onclick=e=>{reset();e.target.disabled=true;const Fs=ROCK[rock].Fs;
+  loop(()=>{for(let k=0;k<4&&t<RUN;k++){t=Math.round((t+0.01)*100)/100;if(K*(t-b)>=Fs-1e-9){trace.push([t,K*(t-b)]);b=t-FD/K;evs.push(t);flash=24;}trace.push([t,K*(t-b)]);}
+   if(flash>0)flash--;draw();
+   if(t>=RUN){e.target.disabled=false;const ev=simStick(Fs);$("#f_"+rock,tbl).textContent=Fs;$("#n_"+rock,tbl).textContent=ev.length;$("#t_"+rock,tbl).textContent=ev.length>1?Math.round((ev[1].t-ev[0].t)*10)/10:"";$("#d_"+rock,tbl).textContent=ev.length>1?ev[1].d:"";return false;}});};
+ reset();
+}
+
+// ---------------------------------------------------------------- D. focus and epicenter
+const DEPTHS=[{k:"shallow",name:"Shallow",km:10,ex:"most California earthquakes"},{k:"mid",name:"Intermediate",km:150,ex:"under the Andes"},{k:"deep",name:"Deep",km:500,ex:"deep under Japan and Tonga"}];
+function rFocus(m){
+ m.appendChild(el(`<div class="do"><b class="t">Do this</b><ol>
+ <li>The <b>focus</b> is the spot underground where the rock breaks. The <b>epicenter</b> is the point on the surface straight above it.</li>
+ <li>Press each depth button. Watch the waves spread out from the focus. Read the depth on the screen.</li>
+ <li>Watch the shaking meter for the town at the epicenter. Fill in Table 4.</li></ol></div>`));
+ const st=stage();
+ const pick=el(`<div class="ctrl" style="margin:0 0 10px">${DEPTHS.map(d=>`<button class="btn ghost" data-k="${d.k}">${d.name} (${d.km} km)</button>`).join("")}</div>`);
+ const c=canvas(720,340),info=el("");info.className="info";
+ st.append(pick,c,info);m.appendChild(st);
+ m.appendChild(el(`<div class="write">Table 4: depth of each focus and how hard the town shook. Then answer Q5.</div>`));
+ m.appendChild(check("cd","Two earthquakes are the same size. One focus is 10 km deep, the other 500 km deep. Which one shakes the epicenter harder?",["The 500 km one, because it is bigger.","The 10 km one, because the waves have less distance to travel and lose less energy.","They shake the same.","Neither one shakes the surface."],1,"Waves lose energy as they travel. A shallow focus is close to the surface, so shallow earthquakes usually do the most damage."));
+ const g=c.getContext("2d"),SURF=70,SC=0.48,EX=360;let d=null,t0=0;
+ const draw=()=>{
+  g.fillStyle=P.sky;g.fillRect(0,0,720,340);
+  g.fillStyle=P.l3;g.fillRect(0,SURF,720,30);g.fillStyle=P.mantle;g.fillRect(0,SURF+30,720,340);
+  label(g,"Crust",14,SURF+20,{bold:true,size:13});label(g,"Mantle",14,330,{bold:true,color:P.onmantle});
+  // depth scale
+  g.strokeStyle=P.onmantle;g.fillStyle=P.onmantle;g.lineWidth=1;g.beginPath();g.moveTo(690,SURF);g.lineTo(690,SURF+520*SC);g.stroke();
+  for(let k=0;k<=500;k+=100){const y=SURF+k*SC;g.beginPath();g.moveTo(684,y);g.lineTo(696,y);g.stroke();label(g,k+" km",680,y+(k?4:14),{size:11,align:"right",color:P.onmantle});}
+  // town
+  g.fillStyle=P.ink;g.fillRect(EX-14,SURF-22,28,22);g.beginPath();g.moveTo(EX-18,SURF-22);g.lineTo(EX,SURF-36);g.lineTo(EX+18,SURF-22);g.fill();
+  if(!d){label(g,"Pick a depth above.",360,200,{bold:true,align:"center",size:18,color:P.onmantle});return;}
+  const fy=SURF+d.km*SC,t=(performance.now()-t0)/1000;
+  g.save();g.beginPath();g.rect(0,SURF,720,340);g.clip();
+  for(let k=0;k<6;k++){const r=((t*90+k*50)%300);g.globalAlpha=Math.max(0,1-r/300)*0.9;g.strokeStyle=P.core;g.lineWidth=3;g.beginPath();g.arc(EX,fy,r,0,6.283);g.stroke();}
+  g.globalAlpha=1;g.restore();
+  g.setLineDash([5,5]);g.strokeStyle=P.ink;g.lineWidth=1.5;g.beginPath();g.moveTo(EX,SURF);g.lineTo(EX,fy);g.stroke();g.setLineDash([]);
+  g.fillStyle=P.magma;g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?6:14;g.lineTo(EX+r*Math.cos(a),fy+r*Math.sin(a));}g.closePath();g.fill();
+  label(g,"Focus: "+d.km+" km deep",EX+20,fy+5,{bold:true,color:d.km<30?P.ink:P.onmantle});
+  label(g,"Epicenter",EX+26,SURF-8,{bold:true});
+  // shaking meter
+  const level=d.km===10?3:d.km===150?2:1,lab=["","Light","Strong","Violent"][level];
+  g.fillStyle=P.panel;g.fillRect(20,8,170,44);g.strokeStyle=P.ink;g.strokeRect(20,8,170,44);label(g,"Town shaking",30,26,{size:12,bold:true});
+  for(let i=0;i<3;i++){g.fillStyle=i<level?P.magma:P.line;g.fillRect(30+i*34,32,28,12);}label(g,lab,136,44,{bold:true,size:13});
+  const shake=level*1.2*Math.sin(t*40);g.save();g.translate(shake,0);g.restore();
+ };
+ pick.onclick=e=>{const b=e.target.closest("button");if(!b)return;d=DEPTHS.find(x=>x.k===b.dataset.k);t0=performance.now();pick.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+  info.innerHTML=`<b>${d.name} earthquake.</b> Focus ${d.km} km below the surface, ${d.ex}. Town shaking: ${["","light","strong","violent"][d.km===10?3:d.km===150?2:1]}.`;loop(()=>{draw();});};
+ draw();
+}
+
+// ---------------------------------------------------------------- E. magnitude
+const MEX={5:"Felt by everyone nearby, little damage",6:"Damage near the epicenter",7:"Haiti, 2010 (7.0)",8:"San Francisco, 1906 (about 7.9)",9:"Japan, 2011 (9.1)"};
+function energyVsM5(M){return Math.pow(10,1.5*(M-5));}
+function nice(E){if(E<1)return E.toFixed(2);if(E<10)return E.toFixed(1);if(E<100)return Math.round(E)+"";const p=Math.pow(10,Math.floor(Math.log10(E))-1);return fmt(Math.round(E/p)*p);}
+function rMag(m){
+ m.appendChild(el(`<div class="do"><b class="t">Do this</b><ol>
+ <li>Drag the slider to change the earthquake's <b>magnitude</b>. Watch the house shake and count the energy.</li>
+ <li>Each dot is the energy of one magnitude 5 earthquake. Stop at 5, 6, 7, 8 and 9 and fill in Table 5.</li></ol></div>`));
+ const st=stage(),c=canvas(720,330);st.appendChild(c);
+ const ctrl=el(`<div class="ctrl"><label for="ms">Magnitude</label><input type="range" id="ms" min="3" max="9" step="0.5" value="5"><span class="read" id="rd"></span></div>`);
+ st.appendChild(ctrl);m.appendChild(st);
+ m.appendChild(el(`<div class="write">Table 5: energy compared with a magnitude 5 for magnitudes 5 to 9. Then answer Q6.</div>`));
+ m.appendChild(numCheck("ce","A magnitude 8 releases how many times the energy of a magnitude 6? (Each step up is about 32 times.)","times",1000,30,"32 × 32 is about 1,000. Two steps up the scale means about 1,000 times the energy.","Not yet. Going from 6 to 7 multiplies by about 32. Going from 7 to 8 multiplies by 32 again."));
+ const g=c.getContext("2d");let M=5,t0=performance.now();
+ $("#ms",ctrl).oninput=e=>{M=+e.target.value;};
+ loop(()=>{
+  const E=energyVsM5(M),t=(performance.now()-t0)/1000;
+  g.fillStyle=P.sky;g.fillRect(0,0,720,330);
+  // house
+  const amp=Math.max(0,(M-2.5))*2.2,sx=amp*Math.sin(t*28);
+  g.fillStyle=P.l4;g.fillRect(0,270,250,60);
+  g.save();g.translate(110+sx,270);g.rotate(sx*0.004);g.fillStyle=P.l2;g.fillRect(-60,-90,120,90);g.fillStyle=P.magma;g.beginPath();g.moveTo(-72,-90);g.lineTo(0,-140);g.lineTo(72,-90);g.fill();g.fillStyle=P.sky;g.fillRect(-40,-70,26,26);g.fillRect(14,-70,26,26);g.fillStyle=P.ink;g.fillRect(-12,-46,24,46);g.restore();
+  label(g,"Magnitude "+M.toFixed(1),125,28,{bold:true,size:22,align:"center"});
+  const ex=MEX[Math.round(M)]&&Number.isInteger(M)?MEX[M]:"";label(g,ex,125,52,{size:13,align:"center",color:P.muted});
+  // energy dots
+  const big=E>1000,n=big?E/1000:E,unit=big?"Each dot = 1,000 magnitude 5 earthquakes":"Each dot = 1 magnitude 5 earthquake";
+  const X0=280,Y0=40,cols=40,sz=10;
+  const whole=Math.floor(Math.min(n,1000)),frac=Math.min(n,1000)-whole;
+  for(let i=0;i<whole;i++){circle(g,X0+(i%cols)*sz+5,Y0+Math.floor(i/cols)*sz+5,4,big?P.magma:P.core);}
+  if(frac>0.001){g.globalAlpha=Math.max(0.15,frac);const i=whole;circle(g,X0+(i%cols)*sz+5,Y0+Math.floor(i/cols)*sz+5,4,big?P.magma:P.core);g.globalAlpha=1;}
+  label(g,unit,X0,Y0-14,{size:13,bold:true});
+  $("#rd",ctrl).textContent=`Energy = ${nice(E)} × a magnitude 5`;
+  if(Math.abs(M-8)<0.01)mark("e");
+ });
+}
+
+// ---------------------------------------------------------------- F. name that fault
+const FAULTS=[
+ {n:"East African Rift",c:"The continent is being stretched apart. Long blocks of land drop down to form valleys.",a:0},
+ {n:"Himalayas",c:"India is squeezing into Asia. Slabs of rock are shoved up and over each other.",a:1},
+ {n:"San Andreas Fault",c:"Two plates grind past each other sideways. Streams are offset by hundreds of meters.",a:2},
+ {n:"Basin and Range, Nevada",c:"The crust is being pulled apart. Mountain blocks stay up while valley blocks slide down.",a:0},
+ {n:"Japan, 2011",c:"An ocean plate dives under Japan. The overriding plate was pushed up, lifting the seafloor and causing a tsunami.",a:1},
+ {n:"Alpine Fault, New Zealand",c:"Two plates slide past each other along the island. Rivers and fences are offset sideways.",a:2},
+];
+function rNameF(m){
+ m.appendChild(el(`<div class="do"><b class="t">Do this</b><ol>
+ <li>Read each clue. Is the rock being pulled apart, pushed together or sheared sideways?</li>
+ <li>Pick the fault type. Get all 6 right (green), then fill in Table 6.</li></ol></div>`));
+ const grid=el(`<div class="cards">${FAULTS.map((L,i)=>`<div class="card" id="L${i}"><h3>${L.n}</h3><p>${L.c}</p><div class="opts">${FT.map((b,j)=>`<button class="btn ghost" data-i="${i}" data-j="${j}">${b}</button>`).join("")}</div><div class="msg"></div></div>`).join("")}</div>`);
+ m.appendChild(grid);
+ m.appendChild(el(`<div class="write">Table 6: the fault type for all 6 places, and the stress that caused it.</div>`));
+ const right=new Set();
+ grid.onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,j=+b.dataset.j,card=$("#L"+i,grid),msg=$(".msg",card);
+  card.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+  if(j===FAULTS[i].a){right.add(i);card.classList.add("right");msg.className="msg ok";msg.textContent="Correct: "+FT[j].toLowerCase()+" fault.";}
+  else{right.delete(i);card.classList.remove("right");msg.className="msg bad";msg.textContent="Read the clue again: pulled apart, pushed together, or sliding sideways?";}
+  if(right.size===FAULTS.length)mark("f");};
+}
+
+// ---------------------------------------------------------------- Challenge: logs
+function rLog(m){
+ m.appendChild(el(`<div class="do"><b class="t">Challenge (optional, goes with the extension page)</b><ol>
+ <li>Scientists measure earthquake energy with a <b>logarithmic</b> scale: each step of 1 in magnitude multiplies the energy by 10<sup>1.5</sup>.</li>
+ <li>Set two magnitudes and read the energy ratio. Use it to check your answers on the extension page.</li></ol>
+ <div class="formula">energy ratio = 10<sup>1.5 &times; (M<sub>big</sub> &minus; M<sub>small</sub>)</sup></div></div>`));
+ const st=stage();
+ const ctrl=el(`<div class="ctrl"><label for="m1">Smaller quake: <b id="v1">6.0</b></label><input type="range" id="m1" min="3" max="9.5" step="0.1" value="6"></div><div class="ctrl"><label for="m2">Bigger quake: <b id="v2">9.0</b></label><input type="range" id="m2" min="3" max="9.5" step="0.1" value="9"></div><p class="info" id="out"></p>`);
+ st.appendChild(ctrl);m.appendChild(st);
+ m.appendChild(el(`<div class="write">Extension page: E1 to E4.</div>`));
+ const upd=()=>{const a=+$("#m1",ctrl).value,b=+$("#m2",ctrl).value;$("#v1",ctrl).textContent=a.toFixed(1);$("#v2",ctrl).textContent=b.toFixed(1);const r=Math.pow(10,1.5*(b-a));
+  $("#out",ctrl).innerHTML=`A magnitude ${b.toFixed(1)} releases <b>${r>=1?fmt(Math.round(r)):r.toPrecision(2)}</b> times the energy of a magnitude ${a.toFixed(1)}. (10<sup>${(1.5*(b-a)).toFixed(2)}</sup>)`;};
+ ctrl.oninput=()=>{upd();mark("x");};upd();
+}
+
+// ---------------------------------------------------------------- end
+function rEnd(m){
+ const list=STEPS.filter(s=>s.id!=="start"&&s.id!=="end");
+ m.appendChild(el(`<p>Your checklist. A check mark means you finished that step's table or got its check question right.</p><div class="tw"><table><tr><th>Step</th><th>Done</th></tr>${list.map(s=>`<tr><td style="text-align:left">${s.title}${s.id==="x"?" (optional)":""}</td><td class="big">${done[s.id]?"✔":"&mdash;"}</td></tr>`).join("")}</table></div>
+ <div class="write">Finish any blank table or question in your packet. Then start the exit ticket only when your teacher says so.</div>`));
+}
+go(0);
+</script>
+
+</body></html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block 3.3 Module - Lights Off: Inside Calvin's Lab</title>
+<style>
+:root{--ink:#111827;--dim:#4b5563;--line:#d1d5db;--bg:#f6f7f9;--card:#fff;--blue:#1d5fd1;--orange:#d9480f;--green:#2f7d47;--purple:#7c3aed;--gold:#b58900}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:17px}
+header{background:#0f2a1a;color:#fff;padding:12px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}
+header .sub{color:#b7d7c0;font-size:15px}
+#tabs{display:flex;gap:8px;margin-left:auto}
+#tabs span{padding:6px 14px;border-radius:999px;background:#1f4d30;color:#cfe6d5;font-weight:700;font-size:14px}
+#tabs span.on{background:#ffd166;color:#111}
+#tabs span.done{background:#3a7a52;color:#fff}
+main{display:grid;grid-template-columns:minmax(520px,1.25fr) minmax(380px,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+canvas{width:100%;display:block;border-radius:8px;background:#fff}
+h2{margin:0 0 8px;font-size:20px}
+.steps{margin:0;padding-left:0;list-style:none}
+.steps li{padding:8px 10px;border-radius:8px;margin-bottom:6px;border:1px solid transparent;color:#9ca3af}
+.steps li.now{background:#fff8db;border-color:#e5c04a;color:var(--ink);font-weight:600}
+.steps li.done{color:var(--dim)}
+.steps li.done::before{content:"\2713  ";color:var(--green);font-weight:800}
+button{font:inherit;font-weight:700;font-size:16px;padding:10px 16px;border-radius:9px;border:2px solid var(--ink);background:#fff;cursor:pointer;margin:4px 6px 4px 0}
+button.go{background:var(--ink);color:#fff}
+button:disabled{opacity:.3;cursor:not-allowed}
+table{border-collapse:collapse;width:100%;font-size:16px;margin-top:6px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+th{background:#eef1f5}
+td.new{background:#fff3b0;transition:background 1.5s}
+.note{font-size:14px;color:var(--dim);margin-top:8px}
+.big{font-size:18px}
+#btns{margin-top:8px}
+.k1{color:var(--blue);font-weight:800}.k2{color:var(--orange);font-weight:800}.k3{color:var(--green);font-weight:800}.k4{color:var(--purple);font-weight:800}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Lights Off: Inside Calvin's Lab</h1><span class="sub">Block 3.3 module &middot; the Calvin cycle &middot; 7/8 combined</span>
+<div id="tabs"><span id="tab1">Part 1: The lollipop</span><span id="tab2">Part 2: Lights off</span><span id="tab3">Part 3: Cut the CO&#8322;</span></div></header>
+<main>
+<div class="card"><canvas id="scene" width="1100" height="520"></canvas><canvas id="graph" width="1100" height="430" style="margin-top:10px"></canvas></div>
+<div class="card"><h2 id="ph">Part 1</h2><p id="pintro" class="big"></p><ol class="steps" id="steps"></ol><div id="btns"></div><div id="log"></div><p class="note" id="pnote"></p></div>
+</main>
+<script>
+var M = {"dark":{"-30":[100.0,150.0,50.0],"-29":[100.0,150.0,50.0],"-28":[100.0,150.0,50.0],"-27":[100.0,150.0,50.0],"-26":[100.0,150.0,50.0],"-25":[100.0,150.0,50.0],"-24":[100.0,150.0,50.0],"-23":[100.0,150.0,50.0],"-22":[100.0,150.0,50.0],"-21":[100.0,150.0,50.0],"-20":[100.0,150.0,50.0],"-19":[100.0,150.0,50.0],"-18":[100.0,150.0,50.0],"-17":[100.0,150.0,50.0],"-16":[100.0,150.0,50.0],"-15":[100.0,150.0,50.0],"-14":[100.0,150.0,50.0],"-13":[100.0,150.0,50.0],"-12":[100.0,150.0,50.0],"-11":[100.0,150.0,50.0],"-10":[100.0,150.0,50.0],"-9":[100.0,150.0,50.0],"-8":[100.0,150.0,50.0],"-7":[100.0,150.0,50.0],"-6":[100.0,150.0,50.0],"-5":[100.0,150.0,50.0],"-4":[100.0,150.0,50.0],"-3":[100.0,150.0,50.0],"-2":[100.0,150.0,50.0],"-1":[100.0,150.0,50.0],"0":[100.0,150.0,50.0],"1":[99.61,150.75,49.89],"2":[98.54,152.78,49.65],"3":[96.92,155.77,49.34],"4":[94.87,159.49,48.99],"5":[92.5,163.77,48.6],"6":[89.88,168.45,48.19],"7":[87.08,173.44,47.74],"8":[84.16,178.64,47.25],"9":[81.17,183.97,46.72],"10":[78.14,189.38,46.14],"11":[75.11,194.82,45.51],"12":[72.09,200.24,44.83],"13":[69.12,205.61,44.11],"14":[66.19,210.91,43.35],"15":[63.34,216.12,42.55],"16":[60.56,221.21,41.72],"17":[57.86,226.18,40.85],"18":[55.26,231.01,39.97],"19":[52.74,235.7,39.06],"20":[50.31,240.23,38.14],"21":[47.98,244.62,37.21],"22":[45.74,248.84,36.27],"23":[43.59,252.92,35.33],"24":[41.53,256.83,34.39],"25":[39.56,260.6,33.46],"26":[37.68,264.21,32.53],"27":[35.88,267.67,31.61],"28":[34.16,270.99,30.7],"29":[32.52,274.17,29.81],"30":[30.95,277.21,28.93],"31":[29.46,280.11,28.06],"32":[28.04,282.89,27.21],"33":[26.68,285.54,26.39],"34":[25.39,288.07,25.58],"35":[24.16,290.49,24.78],"36":[22.98,292.79,24.01],"37":[21.87,294.99,23.26],"38":[20.81,297.08,22.53],"39":[19.79,299.08,21.82],"40":[18.83,300.98,21.12],"41":[17.92,302.8,20.45],"42":[17.04,304.53,19.79],"43":[16.21,306.17,19.16],"44":[15.42,307.74,18.54],"45":[14.67,309.23,17.95],"46":[13.96,310.65,17.37],"47":[13.28,312.01,16.8],"48":[12.63,313.29,16.26],"49":[12.01,314.52,15.73],"50":[11.43,315.69,15.22],"51":[10.87,316.8,14.73],"52":[10.34,317.85,14.25],"53":[9.84,318.86,13.78],"54":[9.36,319.82,13.33],"55":[8.9,320.73,12.9],"56":[8.47,321.59,12.48],"57":[8.05,322.42,12.07],"58":[7.66,323.2,11.68],"59":[7.29,323.95,11.29],"60":[6.93,324.66,10.92],"61":[6.59,325.33,10.57],"62":[6.27,325.98,10.22],"63":[5.97,326.59,9.89],"64":[5.68,327.17,9.56],"65":[5.4,327.72,9.25],"66":[5.14,328.25,8.95],"67":[4.88,328.75,8.65],"68":[4.65,329.23,8.37],"69":[4.42,329.68,8.1],"70":[4.2,330.11,7.83],"71":[4.0,330.52,7.57],"72":[3.8,330.91,7.33],"73":[3.62,331.28,7.09],"74":[3.44,331.63,6.85],"75":[3.27,331.97,6.63],"76":[3.11,332.29,6.41],"77":[2.96,332.59,6.2],"78":[2.82,332.88,6.0],"79":[2.68,333.16,5.8],"80":[2.55,333.42,5.61],"81":[2.43,333.67,5.43],"82":[2.31,333.9,5.25],"83":[2.19,334.13,5.08],"84":[2.09,334.34,4.91],"85":[1.99,334.55,4.75],"86":[1.89,334.74,4.59],"87":[1.8,334.92,4.44],"88":[1.71,335.1,4.3],"89":[1.63,335.27,4.16],"90":[1.55,335.43,4.02],"91":[1.47,335.58,3.89],"92":[1.4,335.72,3.76],"93":[1.33,335.86,3.64],"94":[1.27,335.99,3.52],"95":[1.2,336.11,3.4],"96":[1.15,336.23,3.29],"97":[1.09,336.34,3.18],"98":[1.04,336.45,3.08],"99":[0.99,336.55,2.98],"100":[0.94,336.64,2.88],"101":[0.89,336.73,2.79],"102":[0.85,336.82,2.69],"103":[0.81,336.9,2.61],"104":[0.77,336.98,2.52],"105":[0.73,337.06,2.44],"106":[0.69,337.13,2.36],"107":[0.66,337.2,2.28],"108":[0.63,337.26,2.21],"109":[0.6,337.32,2.13],"110":[0.57,337.38,2.06],"111":[0.54,337.44,2.0],"112":[0.51,337.49,1.93],"113":[0.49,337.54,1.87],"114":[0.47,337.59,1.81],"115":[0.44,337.63,1.75],"116":[0.42,337.68,1.69],"117":[0.4,337.72,1.63],"118":[0.38,337.76,1.58],"119":[0.36,337.79,1.53],"120":[0.34,337.83,1.48]},"lowco2":{"-30":[100.0,150.0,50.0],"-29":[100.0,150.0,50.0],"-28":[100.0,150.0,50.0],"-27":[100.0,150.0,50.0],"-26":[100.0,150.0,50.0],"-25":[100.0,150.0,50.0],"-24":[100.0,150.0,50.0],"-23":[100.0,150.0,50.0],"-22":[100.0,150.0,50.0],"-21":[100.0,150.0,50.0],"-20":[100.0,150.0,50.0],"-19":[100.0,150.0,50.0],"-18":[100.0,150.0,50.0],"-17":[100.0,150.0,50.0],"-16":[100.0,150.0,50.0],"-15":[100.0,150.0,50.0],"-14":[100.0,150.0,50.0],"-13":[100.0,150.0,50.0],"-12":[100.0,150.0,50.0],"-11":[100.0,150.0,50.0],"-10":[100.0,150.0,50.0],"-9":[100.0,150.0,50.0],"-8":[100.0,150.0,50.0],"-7":[100.0,150.0,50.0],"-6":[100.0,150.0,50.0],"-5":[100.0,150.0,50.0],"-4":[100.0,150.0,50.0],"-3":[100.0,150.0,50.0],"-2":[100.0,150.0,50.0],"-1":[100.0,150.0,50.0],"0":[100.0,150.0,50.0],"1":[104.48,141.31,49.73],"2":[108.89,133.23,49.0],"3":[113.18,125.71,47.93],"4":[117.33,118.71,46.62],"5":[121.33,112.21,45.14],"6":[125.15,106.16,43.54],"7":[128.78,100.54,41.89],"8":[132.24,95.32,40.21],"9":[135.51,90.47,38.52],"10":[138.59,85.96,36.86],"11":[141.5,81.77,35.24],"12":[144.23,77.87,33.67],"13":[146.79,74.26,32.16],"14":[149.2,70.9,30.71],"15":[151.45,67.78,29.33],"16":[153.55,64.88,28.02],"17":[155.52,62.19,26.77],"18":[157.35,59.69,25.6],"19":[159.07,57.37,24.49],"20":[160.66,55.22,23.45],"21":[162.15,53.22,22.47],"22":[163.54,51.36,21.56],"23":[164.83,49.64,20.7],"24":[166.03,48.04,19.89],"25":[167.15,46.55,19.14],"26":[168.19,45.17,18.44],"27":[169.16,43.89,17.79],"28":[170.06,42.7,17.18],"29":[170.9,41.59,16.61],"30":[171.68,40.57,16.08],"31":[172.4,39.61,15.58],"32":[173.07,38.73,15.13],"33":[173.7,37.91,14.7],"34":[174.28,37.15,14.3],"35":[174.81,36.44,13.93],"36":[175.32,35.78,13.59],"37":[175.78,35.17,13.27],"38":[176.21,34.61,12.97],"39":[176.61,34.08,12.69],"40":[176.98,33.59,12.44],"41":[177.33,33.14,12.2],"42":[177.65,32.72,11.98],"43":[177.95,32.33,11.77],"44":[178.23,31.97,11.58],"45":[178.48,31.63,11.4],"46":[178.72,31.32,11.23],"47":[178.94,31.03,11.08],"48":[179.15,30.76,10.94],"49":[179.34,30.51,10.81],"50":[179.52,30.28,10.68],"51":[179.68,30.06,10.57],"52":[179.84,29.86,10.46],"53":[179.98,29.68,10.37],"54":[180.11,29.51,10.27],"55":[180.23,29.35,10.19],"56":[180.35,29.2,10.11],"57":[180.45,29.06,10.04],"58":[180.55,28.93,9.97],"59":[180.64,28.81,9.91],"60":[180.72,28.7,9.85],"61":[180.8,28.6,9.79],"62":[180.88,28.5,9.74],"63":[180.94,28.42,9.7],"64":[181.01,28.33,9.65],"65":[181.06,28.26,9.61],"66":[181.12,28.19,9.58],"67":[181.17,28.12,9.54],"68":[181.21,28.06,9.51],"69":[181.26,28.0,9.48],"70":[181.3,27.95,9.45],"71":[181.34,27.9,9.43],"72":[181.37,27.86,9.4],"73":[181.4,27.82,9.38],"74":[181.43,27.78,9.36],"75":[181.46,27.74,9.34],"76":[181.49,27.71,9.32],"77":[181.51,27.68,9.31],"78":[181.53,27.65,9.29],"79":[181.55,27.62,9.28],"80":[181.57,27.6,9.26],"81":[181.59,27.57,9.25],"82":[181.61,27.55,9.24],"83":[181.62,27.53,9.23],"84":[181.63,27.51,9.22],"85":[181.65,27.5,9.21],"86":[181.66,27.48,9.2],"87":[181.67,27.46,9.19],"88":[181.68,27.45,9.19],"89":[181.69,27.44,9.18],"90":[181.7,27.43,9.17],"91":[181.71,27.42,9.17],"92":[181.72,27.41,9.16],"93":[181.72,27.4,9.16],"94":[181.73,27.39,9.15],"95":[181.74,27.38,9.15],"96":[181.74,27.37,9.14],"97":[181.75,27.36,9.14],"98":[181.75,27.36,9.14],"99":[181.76,27.35,9.13],"100":[181.76,27.35,9.13],"101":[181.77,27.34,9.13],"102":[181.77,27.34,9.12],"103":[181.77,27.33,9.12],"104":[181.78,27.33,9.12],"105":[181.78,27.32,9.12],"106":[181.78,27.32,9.12],"107":[181.78,27.32,9.11],"108":[181.79,27.31,9.11],"109":[181.79,27.31,9.11],"110":[181.79,27.31,9.11],"111":[181.79,27.3,9.11],"112":[181.8,27.3,9.11],"113":[181.8,27.3,9.11],"114":[181.8,27.3,9.1],"115":[181.8,27.3,9.1],"116":[181.8,27.29,9.1],"117":[181.8,27.29,9.1],"118":[181.8,27.29,9.1],"119":[181.8,27.29,9.1],"120":[181.81,27.29,9.1]},"lolli":{"2":[88,10,0,2],"5":[72,22,3,3],"15":[48,37,8,7],"30":[34,40,12,14],"60":[24,38,14,24],"90":[19,35,14,32]}};
+var sc = document.getElementById('scene'), g = sc.getContext('2d'), gc = document.getElementById('graph'), gg = gc.getContext('2d');
+var part = 1, stepI = 0, anim = null;
+var S = {lamp: true, simT: null, flaskDots: 0, drop: 0, chrom: null, runT: null, label: '', co2: 1, phase: ''};
+var names = ['3-PGA', 'Sugar phosphates (G3P)', 'RuBP', 'Sucrose'], cols = ['#d9480f', '#2f7d47', '#1d5fd1', '#7c3aed'];
+var LT = [2, 5, 15, 30, 60, 90], DT = [-30, 0, 10, 20, 40, 60, 90, 120], CT = [-30, 0, 20, 60, 120];
+var done1 = {}, log2 = {}, log3 = {};
+function R(x) { return Math.round(x); }
+
+// ---------------- scene drawing ----------------
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawScene() {
+  var W = sc.width, H = sc.height; g.clearRect(0, 0, W, H);
+  g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, W, H);
+  // bench
+  g.fillStyle = '#e9e3d6'; g.fillRect(0, H - 40, W, 40);
+  // lamp
+  var lx = 90, ly = 215;
+  g.fillStyle = '#374151'; g.fillRect(lx - 8, ly, 16, H - 40 - ly); g.fillRect(lx - 40, H - 52, 80, 14);
+  g.fillStyle = '#4b5563'; g.beginPath(); g.moveTo(lx - 10, ly - 30); g.lineTo(lx + 70, ly - 60); g.lineTo(lx + 70, ly + 40); g.lineTo(lx - 10, ly + 10); g.closePath(); g.fill();
+  if (S.lamp) {
+    var gr = g.createRadialGradient(lx + 80, ly - 10, 10, lx + 80, ly - 10, 260); gr.addColorStop(0, 'rgba(255,214,102,.75)'); gr.addColorStop(1, 'rgba(255,214,102,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(lx + 70, ly - 60); g.lineTo(lx + 420, ly - 170); g.lineTo(lx + 420, ly + 170); g.lineTo(lx + 70, ly + 40); g.closePath(); g.fill();
+    g.fillStyle = '#ffe08a'; g.beginPath(); g.ellipse(lx + 70, ly - 10, 10, 50, 0, 0, 7); g.fill();
+  } else { g.fillStyle = '#6b7280'; g.beginPath(); g.ellipse(lx + 70, ly - 10, 10, 50, 0, 0, 7); g.fill(); }
+  g.font = '700 20px Segoe UI,Arial'; g.textAlign = 'center'; g.fillStyle = S.lamp ? '#8a6500' : '#374151'; g.fillText(S.lamp ? 'LIGHT ON' : 'LIGHT OFF', lx + 30, ly - 80);
+  // lollipop flask (flat disc on a stem)
+  var fx = 380, fy = 225, fr = 100;
+  g.save(); g.beginPath(); g.ellipse(fx, fy, fr * 0.62, fr, 0, 0, 7); g.fillStyle = 'rgba(70,150,80,.55)'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#5b6b7a'; g.stroke();
+  g.clip();
+  // algae cells
+  for (var i = 0; i < 70; i++) { var a = i * 2.4, rr2 = 8 + (i * 37 % 100); var x = fx + Math.cos(a) * rr2 * 0.6 * (fr / 120), y = fy + Math.sin(a) * rr2 * (fr / 120); g.fillStyle = '#2f7d32'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+  // C-14 dots
+  for (var j = 0; j < S.flaskDots; j++) { var b = j * 1.7 + performance.now() / 900, d = 10 + (j * 53 % 105); g.fillStyle = '#ff2fa0'; g.beginPath(); g.arc(fx + Math.cos(b) * d * 0.6, fy + Math.sin(b) * d, 4, 0, 7); g.fill(); }
+  g.restore();
+  g.fillStyle = '#5b6b7a'; g.fillRect(fx - 7, fy + fr - 4, 14, 52);
+  // valve
+  g.fillStyle = S.drop > 0 ? '#16a34a' : '#b91c1c'; g.fillRect(fx - 18, fy + fr + 44, 36, 14);
+  g.fillStyle = '#111'; g.font = '15px Segoe UI,Arial'; g.textAlign = 'left'; g.fillText('← valve', fx + 24, fy + fr + 56);
+  // hot alcohol beaker
+  var bx = fx, by = H - 40;
+  g.fillStyle = 'rgba(180,210,255,.45)'; g.fillRect(bx - 60, by - 90, 120, 90); g.strokeStyle = '#5b6b7a'; g.lineWidth = 4; g.strokeRect(bx - 60, by - 90, 120, 90);
+  if (S.drop > 0) { g.fillStyle = 'rgba(47,125,50,' + Math.min(.6, S.drop * .6) + ')'; g.fillRect(bx - 58, by - 60, 116, 58); var dy = fy + fr + 60 + (S.drop % 1) * 50; if (S.drop < 1) { g.fillStyle = '#2f7d32'; g.beginPath(); g.arc(bx, dy, 7, 0, 7); g.fill(); } }
+  g.fillStyle = '#111'; g.font = '700 15px Segoe UI,Arial'; g.textAlign = 'left'; g.fillText('Hot alcohol', bx + 70, by - 60); g.font = '15px Segoe UI,Arial'; g.fillText('(stops every', bx + 70, by - 40); g.fillText('reaction)', bx + 70, by - 22); g.textAlign = 'center';
+  g.font = '700 17px Segoe UI,Arial'; g.fillText('"Lollipop" flask of algae', fx, fy - fr - 10);
+  // timer
+  g.textAlign = 'left'; g.fillStyle = '#111'; g.font = '700 22px Segoe UI,Arial';
+  if (S.simT !== null) g.fillText((part === 1 ? 'Time since C-14 added: ' : 'Time: ') + (S.simT >= 0 || part === 1 ? '' : '') + S.simT.toFixed(0) + ' s', 40, 36);
+  if (S.label) { g.font = '700 19px Segoe UI,Arial'; g.fillStyle = '#7c2d12'; g.fillText(S.label, 40, 64); }
+  if (part > 1) { g.font = '700 20px Segoe UI,Arial'; g.fillStyle = S.co2 < 1 ? '#b91c1c' : '#111'; g.fillText('CO₂ supply: ' + (S.co2 < 1 ? '1/10 of normal' : 'normal'), 40, 92); }
+  // right side: chromatogram (part 1) or pool bars (parts 2-3)
+  if (part === 1) drawChrom(); else drawPools();
+}
+function drawChrom() {
+  var x0 = 600, y0 = 70, w = 460, h = 380;
+  g.fillStyle = '#f3efe2'; g.fillRect(x0, y0, w, h); g.strokeStyle = '#9a8f74'; g.lineWidth = 2; g.strokeRect(x0, y0, w, h);
+  g.fillStyle = '#111'; g.font = '700 18px Segoe UI,Arial'; g.textAlign = 'left';
+  g.fillText('Chromatogram + X-ray film', x0, y0 - 12);
+  g.font = '14px Segoe UI,Arial'; g.fillStyle = '#4b5563'; g.fillText('origin', x0 + 8, y0 + h - 10);
+  g.fillStyle = '#111'; g.beginPath(); g.arc(x0 + 30, y0 + h - 30, 4, 0, 7); g.fill();
+  if (!S.chrom) { g.fillStyle = '#6b7280'; g.font = '17px Segoe UI,Arial'; g.fillText('Run the experiment to see which', x0 + 90, y0 + 170); g.fillText('compounds hold the C-14.', x0 + 90, y0 + 194); return; }
+  var pos = [[x0 + 300, y0 + 250], [x0 + 150, y0 + 120], [x0 + 110, y0 + 300], [x0 + 330, y0 + 90]];
+  for (var i = 0; i < 4; i++) {
+    var p = S.chrom[i] * S.chromA; if (S.chrom[i] <= 0) continue;
+    var rad = 12 + Math.sqrt(S.chrom[i]) * 4.2;
+    var gr = g.createRadialGradient(pos[i][0], pos[i][1], 2, pos[i][0], pos[i][1], rad);
+    gr.addColorStop(0, 'rgba(20,20,20,' + Math.min(0.95, 0.15 + p / 90) + ')'); gr.addColorStop(1, 'rgba(20,20,20,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(pos[i][0], pos[i][1], rad * 1.2, rad, 0, 0, 7); g.fill();
+    if (S.chromA > 0.9) { g.fillStyle = cols[i]; g.font = '700 16px Segoe UI,Arial'; g.textAlign = 'center'; g.fillText(names[i].replace(' (G3P)', '') + ': ' + S.chrom[i] + '%', pos[i][0], pos[i][1] + rad + 20); }
+  }
+}
+function drawPools() {
+  var x0 = 640, y0 = 70, w = 420, h = 380; var v = S.pools || [0, 0, 0];
+  g.fillStyle = '#111'; g.font = '700 18px Segoe UI,Arial'; g.textAlign = 'left'; g.fillText('Amounts inside the chloroplasts right now', x0 - 20, y0 - 12);
+  var labs = ['RuBP', '3-PGA'], cc = ['#1d5fd1', '#d9480f'];
+  for (var i = 0; i < 2; i++) {
+    var bh = Math.min(h - 40, v[i] / 400 * (h - 40)), bx = x0 + 50 + i * 190;
+    g.fillStyle = '#eef1f5'; g.fillRect(bx, y0 + 20, 110, h - 40);
+    g.fillStyle = cc[i]; g.fillRect(bx, y0 + h - 20 - bh, 110, bh);
+    g.fillStyle = '#111'; g.font = '700 20px Segoe UI,Arial'; g.textAlign = 'center'; g.fillText(labs[i], bx + 55, y0 + h + 6);
+    g.font = '700 24px Segoe UI,Arial'; g.fillText(R(v[i]), bx + 55, y0 + h - 28 - bh);
+  }
+  g.font = '14px Segoe UI,Arial'; g.fillStyle = '#4b5563'; g.textAlign = 'left'; g.fillText('Relative amounts (model)', x0 - 20, y0 + h + 30);
+}
+
+// ---------------- graph ----------------
+function axes(xmin, xmax, ymax, xl, yl, title) {
+  var W = gc.width, H = gc.height, L = 80, Rr = 30, T = 40, B = 60; gg.clearRect(0, 0, W, H); gg.fillStyle = '#fff'; gg.fillRect(0, 0, W, H);
+  var X = function (x) { return L + (x - xmin) / (xmax - xmin) * (W - L - Rr); }, Y = function (y) { return H - B - y / ymax * (H - T - B); };
+  gg.strokeStyle = '#e5e7eb'; gg.lineWidth = 1; gg.fillStyle = '#4b5563'; gg.font = '14px Segoe UI,Arial'; gg.textAlign = 'right';
+  var ys = ymax / 5; for (var y = 0; y <= ymax + 0.1; y += ys) { gg.beginPath(); gg.moveTo(L, Y(y)); gg.lineTo(W - Rr, Y(y)); gg.stroke(); gg.fillText(R(y), L - 8, Y(y) + 5); }
+  gg.textAlign = 'center'; var xs = (xmax - xmin) > 100 ? 30 : 15; for (var x = xmin; x <= xmax + 0.1; x += xs) { gg.beginPath(); gg.moveTo(X(x), T); gg.lineTo(X(x), H - B); gg.stroke(); gg.fillText(x, X(x), H - B + 20); }
+  gg.strokeStyle = '#111'; gg.lineWidth = 2; gg.beginPath(); gg.moveTo(L, T); gg.lineTo(L, H - B); gg.lineTo(W - Rr, H - B); gg.stroke();
+  gg.fillStyle = '#111'; gg.font = '700 16px Segoe UI,Arial'; gg.fillText(xl, (L + W - Rr) / 2, H - 14);
+  gg.save(); gg.translate(22, (T + H - B) / 2); gg.rotate(-Math.PI / 2); gg.fillText(yl, 0, 0); gg.restore();
+  gg.textAlign = 'left'; gg.font = '700 17px Segoe UI,Arial'; gg.fillText(title, L, 24);
+  return {X: X, Y: Y};
+}
+function line(A, pts, col) { gg.strokeStyle = col; gg.lineWidth = 4; gg.beginPath(); pts.forEach(function (p, i) { if (i) gg.lineTo(A.X(p[0]), A.Y(p[1])); else gg.moveTo(A.X(p[0]), A.Y(p[1])); }); gg.stroke(); }
+function legend(items) { var x = gc.width - 330; items.forEach(function (it, i) { gg.fillStyle = it[1]; gg.fillRect(x, 16 + i * 22, 26, 6); gg.fillStyle = '#111'; gg.font = '700 15px Segoe UI,Arial'; gg.fillText(it[0], x + 34, 23 + i * 22); }); }
+function drawGraph() {
+  if (part === 1) {
+    var A = axes(0, 90, 100, 'Time after C-14 was added (seconds)', '% of C-14', 'Where is the C-14? (runs so far)');
+    var ts = LT.filter(function (t) { return done1[t]; });
+    [0, 1].forEach(function (k) { var pts = ts.map(function (t) { return [t, M.lolli[t][k]]; }); if (pts.length) { line(A, pts, cols[k]); pts.forEach(function (p) { gg.fillStyle = cols[k]; gg.beginPath(); gg.arc(A.X(p[0]), A.Y(p[1]), 6, 0, 7); gg.fill(); }); } });
+    legend([['3-PGA', cols[0]], ['Sugar phosphates', cols[1]]]);
+  } else {
+    var key = part === 2 ? 'dark' : 'lowco2', A2 = axes(-30, 120, 400, 'Time (seconds)  —  the change happens at 0', 'Relative amount', part === 2 ? 'Light turned off at 0 s' : 'CO₂ cut to 1/10 at 0 s');
+    gg.strokeStyle = '#9ca3af'; gg.setLineDash([8, 6]); gg.lineWidth = 2; gg.beginPath(); gg.moveTo(A2.X(0), 40); gg.lineTo(A2.X(0), gc.height - 60); gg.stroke(); gg.setLineDash([]);
+    if (S.simT !== null) { [0, 1].forEach(function (k) { var pts = []; for (var t = -30; t <= Math.floor(S.simT); t++) pts.push([t, M[key][t][k]]); if (pts.length > 1) line(A2, pts, k ? '#d9480f' : '#1d5fd1'); }); }
+    legend([['RuBP (5-carbon starter)', '#1d5fd1'], ['3-PGA (first product)', '#d9480f']]);
+  }
+}
+
+// ---------------- runner ----------------
+function play(from, to, secs, onT, done) {
+  if (anim) cancelAnimationFrame(anim);
+  var t0 = performance.now();
+  function f(now) { var u = Math.min(1, (now - t0) / (secs * 1000)); var t = from + (to - from) * u; onT(t); drawScene(); drawGraph(); if (u < 1) anim = requestAnimationFrame(f); else { anim = null; done && done(); } }
+  anim = requestAnimationFrame(f);
+}
+function idle() { drawScene(); requestAnimationFrame(idle); }
+
+// ---------------- parts ----------------
+function setTabs() { for (var i = 1; i <= 3; i++) document.getElementById('tab' + i).className = i === part ? 'on' : (i < part ? 'done' : ''); }
+function renderSteps(list) { document.getElementById('steps').innerHTML = list.map(function (s, i) { return '<li class="' + (i < stepI ? 'done' : i === stepI ? 'now' : '') + '">' + s + '</li>'; }).join(''); }
+function btns(arr) { var b = document.getElementById('btns'); b.innerHTML = ''; arr.forEach(function (a) { var e = document.createElement('button'); e.textContent = a[0]; e.className = a[2] === false ? '' : 'go'; e.disabled = !!a[3]; e.onclick = a[1]; b.appendChild(e); }); }
+
+var P1 = ['Read: Calvin added radioactive carbon (C-14) as CO₂ to algae in light, waited a few seconds, then dropped them into hot alcohol to stop every reaction.'].concat(LT.map(function (t) { return 'Click <b>Run ' + t + ' s</b>. Copy the % for <span class="k2">3-PGA</span> and <span class="k3">sugar phosphates</span> into Part B of your handout.'; })).concat(['Answer B1 to B4 on your handout. Then click <b>Go to Part 2</b>.']);
+function part1() {
+  part = 1; stepI = 0; setTabs(); S.lamp = true; S.chrom = null; S.simT = null; S.label = ''; S.co2 = 1;
+  document.getElementById('ph').textContent = 'Part 1: The lollipop experiment';
+  document.getElementById('pintro').innerHTML = 'Which compound gets the carbon from CO₂ <b>first</b>? Calvin’s team stopped the algae at different times and looked for the C-14.';
+  document.getElementById('pnote').textContent = 'Percentages are illustrative numbers that show the pattern Calvin’s team saw in the 1950s.';
+  log1(); next1();
+}
+function log1() {
+  var h = '<table><tr><th>Stopped at (s)</th><th class="k2">3-PGA %</th><th class="k3">Sugar-P %</th><th class="k1">RuBP %</th><th class="k4">Sucrose %</th></tr>';
+  LT.forEach(function (t) { var d = done1[t], v = M.lolli[t]; h += '<tr><td>' + t + '</td>' + [0, 1, 2, 3].map(function (k) { return '<td' + (d === 'new' ? ' class="new"' : '') + '>' + (d ? v[k] : '') + '</td>'; }).join('') + '</tr>'; });
+  document.getElementById('log').innerHTML = h + '</table>';
+}
+function next1() {
+  renderSteps(P1);
+  var nxt = LT.filter(function (t) { return !done1[t]; })[0];
+  if (stepI === 0) { btns([['I read it. Next →', function () { stepI = 1; next1(); }]]); return; }
+  if (nxt !== undefined) { btns([['Run ' + nxt + ' s', function () { run1(nxt); }]]); return; }
+  btns([['Go to Part 2 →', part2]]);
+}
+function run1(t) {
+  btns([['Running...', null, true, true]]); S.chrom = null; S.drop = 0; S.label = 'C-14 added. Algae are making sugar in the light...';
+  var secs = 1.2 + t / 45;
+  play(0, t, secs, function (x) { S.simT = x; S.flaskDots = Math.min(40, 6 + x * 2); }, function () {
+    S.label = 'Valve open: algae fall into hot alcohol.';
+    play(0, 1, 0.9, function (x) { S.drop = x; }, function () {
+      S.drop = 1.01; S.chromA = 0; S.chrom = M.lolli[t]; S.label = 'The film shows where the C-14 ended up.';
+      play(0, 1, 0.8, function (x) { S.chromA = x; }, function () {
+        Object.keys(done1).forEach(function (k) { done1[k] = true; }); done1[t] = 'new'; stepI++; log1(); next1(); drawGraph(); S.flaskDots = 0; S.drop = 0;
+      });
+    });
+  });
+}
+var P2 = ['Read: these amounts are from inside the chloroplasts. The light is ON and the cycle is running steadily.', 'Click <b>Start (light on)</b>. Watch the graph from -30 s to 0 s.', '<b>Predict</b> on your handout (C1): when the light goes off, what will happen to RuBP and 3-PGA? Then click <b>Turn the light OFF</b>.', 'Watch until 120 s. Copy the table into Part C of your handout.', 'Answer C2 to C4. Then click <b>Go to Part 3</b>.'];
+function part2() {
+  part = 2; stepI = 0; setTabs(); S.lamp = true; S.co2 = 1; S.simT = null; S.label = ''; S.pools = M.dark[-30];
+  document.getElementById('ph').textContent = 'Part 2: Turn the light off';
+  document.getElementById('pintro').innerHTML = 'The light reactions make ATP and NADPH. What happens to the Calvin cycle when they stop?';
+  document.getElementById('pnote').textContent = 'Amounts come from a simple computer model of the cycle, shaped like the results Calvin’s team measured. They are relative units.';
+  log23(); step2();
+}
+function log23() {
+  var key = part === 2 ? 'dark' : 'lowco2', T = part === 2 ? DT : CT, L = part === 2 ? log2 : log3;
+  var h = '<table><tr><th>Time (s)</th><th class="k1">RuBP</th><th class="k2">3-PGA</th></tr>';
+  T.forEach(function (t) { var v = M[key][t]; h += '<tr><td>' + t + '</td><td>' + (L[t] ? R(v[0]) : '') + '</td><td>' + (L[t] ? R(v[1]) : '') + '</td></tr>'; });
+  document.getElementById('log').innerHTML = h + '</table>';
+}
+function runPhase(from, to, secs, done) {
+  var key = part === 2 ? 'dark' : 'lowco2', T = part === 2 ? DT : CT, L = part === 2 ? log2 : log3;
+  play(from, to, secs, function (x) { S.simT = x; var t = Math.floor(x); S.pools = M[key][t]; T.forEach(function (tt) { if (x >= tt && !L[tt]) { L[tt] = 1; log23(); } }); }, done);
+}
+function step2() {
+  renderSteps(P2);
+  if (stepI === 0) btns([['I read it. Next →', function () { stepI = 1; step2(); }]]);
+  else if (stepI === 1) btns([['Start (light on)', function () { btns([['Running...', null, true, true]]); S.label = 'Light on. The cycle is running.'; runPhase(-30, 0, 3, function () { stepI = 2; step2(); }); }]]);
+  else if (stepI === 2) btns([['Turn the light OFF', function () { btns([['Running...', null, true, true]]); S.lamp = false; S.label = 'Light off. No new ATP or NADPH is being made.'; runPhase(0, 120, 12, function () { stepI = 4; step2(); }); stepI = 3; renderSteps(P2); }]]);
+  else if (stepI === 4) btns([['Replay Part 2', function () { log2 = {}; part2(); }, false], ['Go to Part 3 →', part3]]);
+}
+var P3 = ['Read: the light is ON again, everything is back to normal. This time you cut the CO₂ supply to 1/10.', 'Click <b>Start (normal CO₂)</b>.', '<b>Predict</b> on your handout (D1): which line goes up, and which goes down? Then click <b>Cut the CO₂</b>.', 'Watch until 120 s. Copy the table into Part D.', 'Answer D2 and D3. You are done with the module.'];
+function part3() {
+  part = 3; stepI = 0; setTabs(); S.lamp = true; S.co2 = 1; S.simT = null; S.label = ''; S.pools = M.lowco2[-30];
+  document.getElementById('ph').textContent = 'Part 3: Cut the CO₂';
+  document.getElementById('pintro').innerHTML = 'Rubisco uses CO₂ to turn RuBP into 3-PGA. What happens when there is almost no CO₂?';
+  document.getElementById('pnote').textContent = 'Same model as Part 2. Relative units.';
+  log23(); step3();
+}
+function step3() {
+  renderSteps(P3);
+  if (stepI === 0) btns([['I read it. Next →', function () { stepI = 1; step3(); }]]);
+  else if (stepI === 1) btns([['Start (normal CO₂)', function () { btns([['Running...', null, true, true]]); S.label = 'Light on, normal CO₂.'; runPhase(-30, 0, 3, function () { stepI = 2; step3(); }); }]]);
+  else if (stepI === 2) btns([['Cut the CO₂', function () { btns([['Running...', null, true, true]]); S.co2 = 0.1; S.label = 'CO₂ cut to 1/10. Light still on.'; runPhase(0, 120, 12, function () { stepI = 4; step3(); }); stepI = 3; renderSteps(P3); }]]);
+  else if (stepI === 4) btns([['Replay Part 3', function () { log3 = {}; part3(); }, false], ['Back to Part 1 (review)', function () { part1(); stepI = 7; next1(); }, false]]);
+}
+part1(); drawGraph(); idle();
+</script></body></html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block 3.4 Module - Yeast Lab: Respiration and Fermentation</title>
+<style>
+:root{--ink:#111827;--dim:#4b5563;--line:#d1d5db;--bg:#f6f7f9;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:17px}
+header{background:#3b2a12;color:#fff;padding:12px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}header .sub{color:#e8d6b5;font-size:15px}
+#tabs{display:flex;gap:8px;margin-left:auto}
+#tabs span{padding:6px 14px;border-radius:999px;background:#5a4220;color:#eadcc3;font-weight:700;font-size:14px}
+#tabs span.on{background:#ffd166;color:#111}#tabs span.done{background:#7a6a3a;color:#fff}
+main{display:grid;grid-template-columns:minmax(520px,1.25fr) minmax(380px,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+canvas{width:100%;display:block;border-radius:8px;background:#fff}
+h2{margin:0 0 8px;font-size:20px}
+.steps{margin:0;padding-left:0;list-style:none}
+.steps li{padding:8px 10px;border-radius:8px;margin-bottom:6px;border:1px solid transparent;color:#9ca3af}
+.steps li.now{background:#fff8db;border-color:#e5c04a;color:var(--ink);font-weight:600}
+.steps li.done{color:var(--dim)}.steps li.done::before{content:"\2713  ";color:#2f7d47;font-weight:800}
+button{font:inherit;font-weight:700;font-size:16px;padding:10px 16px;border-radius:9px;border:2px solid var(--ink);background:#fff;cursor:pointer;margin:4px 6px 4px 0}
+button.go{background:var(--ink);color:#fff}button:disabled{opacity:.3;cursor:not-allowed}
+table{border-collapse:collapse;width:100%;font-size:16px;margin-top:6px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:center}th{background:#eef1f5}
+.note{font-size:14px;color:var(--dim);margin-top:8px}.big{font-size:18px}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Yeast Lab: Respiration and Fermentation</h1><span class="sub">Block 3.4/3.5 module &middot; 7/8 combined</span>
+<div id="tabs"><span id="tab1">Part 1: Which sugar?</span><span id="tab2">Part 2: How warm?</span><span id="tab3">Part 3: Seal the flask</span></div></header>
+<main>
+<div class="card"><canvas id="scene" width="1100" height="500"></canvas><canvas id="graph" width="1100" height="430" style="margin-top:10px"></canvas></div>
+<div class="card"><h2 id="ph"></h2><p id="pintro" class="big"></p><ol class="steps" id="steps"></ol><div id="btns"></div><div id="log"></div><p class="note" id="pnote"></p></div>
+</main>
+<script>
+var M = {"p1":{"Glucose":[0,4,10,17,25,32,39],"Sucrose":[0,3,8,14,20,26,33],"Lactose":[0,0,0,1,1,1,1],"No sugar":[0,0,0,0,1,1,1]},"p2":{"5":3,"15":7,"25":13,"35":27,"45":16,"55":1},"p3":{"0":[21.0,0.0,0.0],"10":[15.3,0.0,5.2],"20":[9.8,0.0,10.1],"30":[4.7,0.0,14.7],"40":[0.9,1.4,20.8],"50":[0.0,4.8,28.1],"60":[0.0,8.3,34.7]}};
+var SUG = ['Glucose', 'Sucrose', 'Lactose', 'No sugar'], SC = ['#d9480f', '#7c3aed', '#1d5fd1', '#6b7280'];
+var T1 = [0, 5, 10, 15, 20, 25, 30], TEMPS = [5, 15, 25, 35, 45, 55], T3 = [0, 10, 20, 30, 40, 50, 60];
+var sc = document.getElementById('scene'), g = sc.getContext('2d'), gc = document.getElementById('graph'), gg = gc.getContext('2d');
+var part = 1, stepI = 0, anim = null, S = {t: null, label: '', temp: 35, done2: {}, cur2: null, bub: 0};
+var log1 = {}, log3 = {};
+function R(x) { return Math.round(x); }
+function lerpData(arr, ts, t) { if (t <= ts[0]) return arr[0]; for (var i = 1; i < ts.length; i++) if (t <= ts[i]) { var u = (t - ts[i - 1]) / (ts[i] - ts[i - 1]); return arr[i - 1] + (arr[i] - arr[i - 1]) * u; } return arr[arr.length - 1]; }
+function p3(t, k) { return lerpData(T3.map(function (x) { return M.p3[x][k]; }), T3, t); }
+
+// ---------- scene ----------
+function flask(x, y, sz, fill, co2, label, col, sealed) {
+  var w = 70 * sz, h = 110 * sz;
+  g.save(); g.beginPath(); g.moveTo(x - 14 * sz, y - h); g.lineTo(x - 14 * sz, y - h * 0.55); g.lineTo(x - w, y); g.lineTo(x + w, y); g.lineTo(x + 14 * sz, y - h * 0.55); g.lineTo(x + 14 * sz, y - h); g.closePath();
+  g.fillStyle = 'rgba(230,240,250,.6)'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#5b6b7a'; g.stroke(); g.clip();
+  g.fillStyle = fill; g.fillRect(x - w, y - h * 0.38, 2 * w, h);
+  // bubbles
+  var n = Math.min(30, Math.floor(co2 * 1.2)); for (var i = 0; i < n; i++) { var ph = (performance.now() / 900 + i * 0.37) % 1; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x - w * 0.6 + (i * 53 % 100) / 100 * w * 1.2, y - ph * h * 0.36, 3 * sz, 0, 7); g.fill(); }
+  g.restore();
+  if (sealed) { g.fillStyle = '#374151'; g.fillRect(x - 18 * sz, y - h - 14 * sz, 36 * sz, 16 * sz); }
+  else { // balloon
+    var r = 10 * sz + Math.sqrt(Math.max(0, co2)) * 6.5 * sz;
+    g.fillStyle = col; g.globalAlpha = .85; g.beginPath(); g.ellipse(x, y - h - r * 1.05, r * 0.85, r, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = col; g.fillRect(x - 10 * sz, y - h - 8 * sz, 20 * sz, 10 * sz);
+  }
+  g.fillStyle = '#111'; g.font = '700 ' + R(17 * Math.max(.85, sz)) + 'px Segoe UI,Arial'; g.textAlign = 'center'; g.fillText(label, x, y + 26);
+}
+function drawScene() {
+  var W = sc.width, H = sc.height; g.clearRect(0, 0, W, H); g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#111'; g.textAlign = 'left'; g.font = '700 22px Segoe UI,Arial';
+  if (S.t !== null) g.fillText('Time: ' + S.t.toFixed(0) + ' min', 24, 36);
+  if (S.label) { g.font = '700 18px Segoe UI,Arial'; g.fillStyle = '#7c2d12'; g.fillText(S.label, 24, 64); }
+  var bathTop = 300;
+  if (part === 1) {
+    g.fillStyle = 'rgba(120,180,240,.25)'; g.fillRect(40, bathTop, W - 80, 150); g.strokeStyle = '#7aa7d6'; g.lineWidth = 3; g.strokeRect(40, bathTop, W - 80, 150);
+    g.fillStyle = '#1d4ed8'; g.font = '700 16px Segoe UI,Arial'; g.textAlign = 'left'; g.fillText('Water bath 35 °C', 52, bathTop + 22);
+    SUG.forEach(function (s, i) { var v = S.t === null ? 0 : lerpData(M.p1[s], T1, S.t); flask(190 + i * 240, 420, 1.0, 'rgba(214,180,120,.75)', v, s + ': ' + R(v) + ' mL', SC[i]); });
+  } else if (part === 2) {
+    var T = S.temp, col = T >= 45 ? '#fca5a5' : T >= 25 ? '#fde68a' : '#bfdbfe';
+    g.fillStyle = col; g.globalAlpha = .45; g.fillRect(120, bathTop, 420, 150); g.globalAlpha = 1; g.strokeStyle = '#7aa7d6'; g.lineWidth = 3; g.strokeRect(120, bathTop, 420, 150);
+    var v = S.cur2 === null ? 0 : S.cur2; flask(330, 420, 1.15, 'rgba(214,180,120,.75)', v, 'Glucose + yeast: ' + R(v) + ' mL CO₂', '#d9480f');
+    // thermometer
+    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.roundRect ? g.roundRect(600, 120, 30, 300, 15) : g.rect(600, 120, 30, 300); g.fill(); g.stroke();
+    var lv = 300 * Math.min(1, T / 60); g.fillStyle = '#dc2626'; g.fillRect(608, 412 - lv, 14, lv);
+    g.beginPath(); g.arc(615, 430, 24, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '700 28px Segoe UI,Arial'; g.textAlign = 'left'; g.fillText(T + ' °C', 650, 280);
+    g.font = '16px Segoe UI,Arial'; g.fillStyle = '#4b5563'; g.fillText('Each run: 20 minutes', 650, 310);
+  } else {
+    var t = S.t === null ? 0 : S.t, o2 = p3(t, 0), eth = p3(t, 1), c2 = p3(t, 2);
+    g.fillStyle = 'rgba(120,180,240,.25)'; g.fillRect(120, bathTop, 420, 150); g.strokeStyle = '#7aa7d6'; g.lineWidth = 3; g.strokeRect(120, bathTop, 420, 150);
+    flask(330, 420, 1.15, 'rgba(214,180,120,.75)', c2, 'Sealed flask: glucose + yeast', '#111', true);
+    function meter(x, y, name, val, unit, col, max) { g.fillStyle = '#111827'; g.fillRect(x, y, 300, 90); g.fillStyle = '#9ca3af'; g.font = '700 16px Segoe UI,Arial'; g.textAlign = 'left'; g.fillText(name, x + 14, y + 26); g.fillStyle = col; g.font = '700 38px Consolas,monospace'; g.fillText(val.toFixed(1) + ' ' + unit, x + 14, y + 72); g.fillStyle = '#374151'; g.fillRect(x + 200, y + 40, 86, 14); g.fillStyle = col; g.fillRect(x + 200, y + 40, 86 * Math.min(1, val / max), 14); }
+    meter(620, 110, 'OXYGEN in the air space', o2, '%', '#38bdf8', 21); meter(620, 220, 'ETHANOL in the liquid', eth, 'units', '#fbbf24', 10);
+    g.strokeStyle = '#374151'; g.lineWidth = 3; g.beginPath(); g.moveTo(620, 155); g.lineTo(345, 155); g.lineTo(345, 290); g.stroke();
+  }
+}
+// ---------- graph ----------
+function axes(x0, x1, ymax, xl, yl, title, xs, ys) {
+  var W = gc.width, H = gc.height, L = 80, Rr = 30, T = 44, B = 60; gg.clearRect(0, 0, W, H); gg.fillStyle = '#fff'; gg.fillRect(0, 0, W, H);
+  var X = function (x) { return L + (x - x0) / (x1 - x0) * (W - L - Rr); }, Y = function (y) { return H - B - y / ymax * (H - T - B); };
+  gg.strokeStyle = '#e5e7eb'; gg.lineWidth = 1; gg.fillStyle = '#4b5563'; gg.font = '14px Segoe UI,Arial'; gg.textAlign = 'right';
+  for (var y = 0; y <= ymax + .01; y += ys) { gg.beginPath(); gg.moveTo(L, Y(y)); gg.lineTo(W - Rr, Y(y)); gg.stroke(); gg.fillText(R(y), L - 8, Y(y) + 5); }
+  gg.textAlign = 'center'; for (var x = x0; x <= x1 + .01; x += xs) { gg.beginPath(); gg.moveTo(X(x), T); gg.lineTo(X(x), H - B); gg.stroke(); gg.fillText(x, X(x), H - B + 20); }
+  gg.strokeStyle = '#111'; gg.lineWidth = 2; gg.beginPath(); gg.moveTo(L, T); gg.lineTo(L, H - B); gg.lineTo(W - Rr, H - B); gg.stroke();
+  gg.fillStyle = '#111'; gg.font = '700 16px Segoe UI,Arial'; gg.fillText(xl, (L + W - Rr) / 2, H - 14);
+  gg.save(); gg.translate(22, (T + H - B) / 2); gg.rotate(-Math.PI / 2); gg.fillText(yl, 0, 0); gg.restore();
+  gg.textAlign = 'left'; gg.font = '700 17px Segoe UI,Arial'; gg.fillText(title, L, 26); return {X: X, Y: Y};
+}
+function line(A, pts, col, dots) { if (!pts.length) return; gg.strokeStyle = col; gg.lineWidth = 4; gg.beginPath(); pts.forEach(function (p, i) { i ? gg.lineTo(A.X(p[0]), A.Y(p[1])) : gg.moveTo(A.X(p[0]), A.Y(p[1])); }); gg.stroke(); if (dots) pts.forEach(function (p) { gg.fillStyle = col; gg.beginPath(); gg.arc(A.X(p[0]), A.Y(p[1]), 6, 0, 7); gg.fill(); }); }
+function legend(items) { var x = gc.width - 250; items.forEach(function (it, i) { gg.fillStyle = it[1]; gg.fillRect(x, 14 + i * 22, 26, 6); gg.fillStyle = '#111'; gg.font = '700 15px Segoe UI,Arial'; gg.fillText(it[0], x + 34, 21 + i * 22); }); }
+function drawGraph() {
+  if (part === 1) {
+    var A = axes(0, 30, 45, 'Time (minutes)', 'CO₂ collected (mL)', 'CO₂ made by yeast with each sugar (35 °C)', 5, 5);
+    if (S.t !== null) SUG.forEach(function (s, i) { var pts = []; for (var t = 0; t <= S.t + .001; t += 0.5) pts.push([t, lerpData(M.p1[s], T1, t)]); line(A, pts, SC[i]); });
+    legend(SUG.map(function (s, i) { return [s, SC[i]]; }));
+  } else if (part === 2) {
+    var A2 = axes(0, 60, 30, 'Temperature (°C)', 'CO₂ in 20 min (mL)', 'Yeast activity at each temperature', 5, 5);
+    var pts = TEMPS.filter(function (T) { return S.done2[T]; }).map(function (T) { return [T, M.p2[T]]; }); line(A2, pts, '#d9480f', true);
+  } else {
+    var A3 = axes(0, 60, 25, 'Time (minutes)', 'Amount', 'Inside the sealed flask', 10, 5);
+    if (S.t !== null) { var a = [], b = []; for (var t = 0; t <= S.t + .001; t += 0.5) { a.push([t, p3(t, 0)]); b.push([t, p3(t, 1)]); } line(A3, a, '#0284c7'); line(A3, b, '#ca8a04'); }
+    legend([['Oxygen (%)', '#0284c7'], ['Ethanol (units)', '#ca8a04']]);
+  }
+}
+function play(from, to, secs, onT, done) {
+  if (anim) cancelAnimationFrame(anim); var t0 = performance.now();
+  function f(now) { var u = Math.min(1, (now - t0) / (secs * 1000)); onT(from + (to - from) * u); drawGraph(); if (u < 1) anim = requestAnimationFrame(f); else { anim = null; done && done(); } }
+  anim = requestAnimationFrame(f);
+}
+function idle() { drawScene(); requestAnimationFrame(idle); }
+// ---------- UI ----------
+function setTabs() { for (var i = 1; i <= 3; i++) document.getElementById('tab' + i).className = i === part ? 'on' : (i < part ? 'done' : ''); }
+function renderSteps(list) { document.getElementById('steps').innerHTML = list.map(function (s, i) { return '<li class="' + (i < stepI ? 'done' : i === stepI ? 'now' : '') + '">' + s + '</li>'; }).join(''); }
+function btns(arr) { var b = document.getElementById('btns'); b.innerHTML = ''; arr.forEach(function (a) { var e = document.createElement('button'); e.textContent = a[0]; e.className = a[2] === false ? '' : 'go'; e.disabled = !!a[3]; e.onclick = a[1]; b.appendChild(e); }); }
+function busy() { btns([['Running...', null, true, true]]); }
+function intro(h, p, n) { document.getElementById('ph').textContent = h; document.getElementById('pintro').innerHTML = p; document.getElementById('pnote').textContent = n; }
+
+var P1 = ['Read: four flasks hold the same yeast in warm water. Each has a different sugar (or none). A balloon on top catches the CO₂ gas.', '<b>Predict</b> on your handout (B1): which sugar will make the most CO₂? Then click <b>Start</b>.', 'Watch for 30 minutes. Copy the table into Part B of your handout.', 'Answer B2 to B4. Then click <b>Go to Part 2</b>.'];
+function part1() { part = 1; stepI = 0; setTabs(); S.t = null; S.label = ''; log1 = {}; intro('Part 1: Which sugar?', 'Yeast break down sugar to get energy, and release CO₂. Can yeast use every sugar?', 'All numbers come from a computer model, shaped like real yeast results. They are not measurements.'); table1(); step1(); }
+function table1() { var h = '<table><tr><th>Time (min)</th>' + SUG.map(function (s, i) { return '<th style="color:' + SC[i] + '">' + s + '</th>'; }).join('') + '</tr>'; T1.forEach(function (t, k) { h += '<tr><td>' + t + '</td>' + SUG.map(function (s) { return '<td>' + (log1[t] ? M.p1[s][k] : '') + '</td>'; }).join('') + '</tr>'; }); document.getElementById('log').innerHTML = h + '</table><p class="note">mL of CO₂ collected</p>'; }
+function step1() {
+  renderSteps(P1);
+  if (stepI === 0) btns([['I read it. Next →', function () { stepI = 1; step1(); }]]);
+  else if (stepI === 1) btns([['Start', function () { busy(); stepI = 2; renderSteps(P1); S.label = 'Yeast are breaking down sugar...'; play(0, 30, 15, function (x) { S.t = x; T1.forEach(function (t) { if (x >= t - 1e-6 && !log1[t]) { log1[t] = 1; table1(); } }); }, function () { S.label = 'Done: 30 minutes.'; stepI = 3; step1(); }); }]]);
+  else if (stepI === 3) btns([['Replay Part 1', part1, false], ['Go to Part 2 →', part2]]);
+}
+var P2 = ['Read: same yeast and glucose. This time you change the temperature of the water bath.'].concat(TEMPS.map(function (T) { return 'Click <b>Run ' + T + ' °C</b>. Copy the mL of CO₂ into Part C.'; })).concat(['Make your line graph on the handout. Answer C1 to C4. Then click <b>Go to Part 3</b>.']);
+function part2() { part = 2; stepI = 0; setTabs(); S.t = null; S.label = ''; S.done2 = {}; S.cur2 = null; S.temp = 5; intro('Part 2: How warm?', 'Fermentation is a chain of reactions, and every reaction needs an enzyme. What does temperature do?', 'Model numbers, shaped like real yeast results. Not measurements.'); table2(); step2(); }
+function table2() { var h = '<table><tr><th>Temperature (°C)</th>' + TEMPS.map(function (T) { return '<th>' + T + '</th>'; }).join('') + '</tr><tr><td><b>mL CO₂ in 20 min</b></td>' + TEMPS.map(function (T) { return '<td>' + (S.done2[T] ? M.p2[T] : '') + '</td>'; }).join('') + '</tr></table>'; document.getElementById('log').innerHTML = h; }
+function step2() {
+  renderSteps(P2); var nxt = TEMPS.filter(function (T) { return !S.done2[T]; })[0];
+  if (stepI === 0) { btns([['I read it. Next →', function () { stepI = 1; step2(); }]]); return; }
+  if (nxt !== undefined) { btns([['Run ' + nxt + ' °C', function () { busy(); S.temp = nxt; S.label = 'Running at ' + nxt + ' °C...'; play(0, 20, 3.5, function (x) { S.t = x; S.cur2 = M.p2[nxt] * x / 20; }, function () { S.done2[nxt] = 1; S.label = nxt + ' °C: ' + M.p2[nxt] + ' mL in 20 min.'; table2(); stepI++; step2(); drawGraph(); }); }]]); return; }
+  btns([['Replay Part 2', part2, false], ['Go to Part 3 →', part3]]);
+}
+var P3 = ['Read: one flask of yeast and glucose is <b>sealed</b>. No new air can get in. Sensors measure oxygen in the air space and ethanol in the liquid.', '<b>Predict</b> on your handout (D1): what will happen to the oxygen? When will ethanol appear? Then click <b>Start</b>.', 'Watch for 60 minutes. Copy the table into Part D.', 'Answer D2 to D4. You are done with the module.'];
+function part3() { part = 3; stepI = 0; setTabs(); S.t = null; S.label = ''; log3 = {}; intro('Part 3: Seal the flask', 'Yeast can do cellular respiration (with oxygen) or fermentation (without it). What happens when the oxygen runs out?', 'Model numbers, shaped like real yeast results. Ethanol is in relative units.'); table3(); step3(); }
+function table3() { var h = '<table><tr><th>Time (min)</th><th style="color:#0284c7">Oxygen (%)</th><th style="color:#ca8a04">Ethanol (units)</th></tr>'; T3.forEach(function (t) { var v = M.p3[t]; h += '<tr><td>' + t + '</td><td>' + (log3[t] ? v[0] : '') + '</td><td>' + (log3[t] ? v[1] : '') + '</td></tr>'; }); document.getElementById('log').innerHTML = h + '</table>'; }
+function step3() {
+  renderSteps(P3);
+  if (stepI === 0) btns([['I read it. Next →', function () { stepI = 1; step3(); }]]);
+  else if (stepI === 1) btns([['Start', function () { busy(); stepI = 2; renderSteps(P3); S.label = 'Flask sealed. Yeast are using the oxygen...'; play(0, 60, 16, function (x) { S.t = x; if (p3(x, 0) < 0.5) S.label = 'Oxygen is gone. Yeast switch to fermentation.'; T3.forEach(function (t) { if (x >= t - 1e-6 && !log3[t]) { log3[t] = 1; table3(); } }); }, function () { stepI = 3; step3(); }); }]]);
+  else if (stepI === 3) btns([['Replay Part 3', part3, false], ['Back to Part 1 (review)', part1, false]]);
+}
+part1(); drawGraph(); idle();
+</script></body></html>

@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
 <title>Earthquake Engineering Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -88,7 +88,7 @@ input[type=range]{width:min(300px,100%)}
 <div class="wrap">
 <aside>
  <h1>Earthquake Engineering Lab</h1>
- <p class="sub">Fri Dec 11 &middot; Work alone, top to bottom.</p>
+ <p class="sub">Work alone, top to bottom.</p>
  <ol id="toc"></ol>
 </aside>
 <main id="main"></main>
@@ -106,9 +106,9 @@ const MAT={
 const ADD={brace:0.1,damper:2,iso:3}; // brace is per floor, $ millions
 function pga(M,site){return 0.15*Math.pow(1.8,M-5)*(site==="soft"?1.25:1.8);}
 const QCACHE={};
-function quake(M,site){
- const key=M.toFixed(1)+site;if(QCACHE[key])return QCACHE[key];
- const r=rng(Math.round(M*10)*7919+(site==="soft"?17:3));
+function quake(M,site,v){v=v||0;
+ const key=M.toFixed(1)+site+v;if(QCACHE[key])return QCACHE[key];
+ const r=rng(Math.round(M*10)*7919+(site==="soft"?17:3)+v*104729);
  const dur=3+2.5*(M-5),total=1.5+dur+8,n=Math.round(total/DT),comps=[];
  for(let k=0;k<48;k++){const P=0.07*Math.pow(4.2/0.07,k/47),Tc=0.45*Math.pow(1.35,M-6.5);
   const wR=(P<Tc?1:Tc/P)*(P<0.1?P/0.1:1),ls=Math.log(P/1.3),wS=Math.exp(-ls*ls/(2*0.25*0.25));
@@ -175,6 +175,23 @@ function circle2(g,x,y,r,f){g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=f
 function drawGround(g,W,gy,gx,site,dark,nolabel){g.fillStyle=site==="soft"?(dark?"#5a4a33":"#a98d62"):(dark?"#4a4f55":"#8c8f93");g.fillRect(-20+gx,gy,W+40,400);
  g.fillStyle=dark?"#4f7a3a":"#8fbf6a";g.fillRect(-20+gx,gy,W+40,6);
  if(nolabel)return;g.font="12px system-ui,sans-serif";g.fillStyle=dark?"#ddd":"#222";g.fillText(site==="soft"?"Soft soil (old lakebed)":"Solid bedrock",10+gx,gy+24);}
+// ---- Shake-Off client cards (each group gets one). Points per floor are balanced so every card's best tower scores about 1,000 on the practice quakes.
+const LADDER=[7,7.5,8,8.5,9,9.5],BONUS=20;
+const CARDS=[
+ {id:"A",name:"Seaside condos",site:"soft",minF:8,budget:10,ppf:17},
+ {id:"B",name:"Downtown offices",site:"rock",minF:12,budget:14,ppf:11},
+ {id:"C",name:"Mountain lodge",site:"rock",minF:3,budget:4,ppf:32},
+ {id:"D",name:"Riverside hotel",site:"soft",minF:6,budget:8,ppf:22},
+ {id:"E",name:"Hilltop clinic",site:"rock",minF:6,budget:7,ppf:26},
+ {id:"F",name:"Harbor apartments",site:"soft",minF:15,budget:16,ppf:12},
+ {id:"G",name:"Lakeside school",site:"soft",minF:3,budget:5,ppf:28},
+ {id:"H",name:"Skyline tower",site:"rock",minF:20,budget:20,ppf:8}];
+const cardOf=id=>CARDS.find(c=>c.id===String(id).toUpperCase());
+function roundPts(d,card,state){return state===3?0:Math.floor(d.floors*card.ppf*(state===2?0.5:1));}
+function bonusPts(d,card){return Math.max(0,Math.round(BONUS*(card.budget-cost(d))));}
+function legal(d,card){if(!d)return"That code doesn't read right. Example: C12-BI";if(d.floors<card.minF)return"Card "+card.id+" needs at least "+card.minF+" floors";const c=cost(d);if(c>card.budget)return"Costs $"+c.toFixed(1)+" M, over card "+card.id+"'s $"+card.budget+" M budget";return null;}
+// Full score on one earthquake set (v=0 practice, v>=1 the real Shake-Off sets)
+function fullScore(d,card,v){let pts=0,rounds=[];for(const M of LADDER){const r=shake(d,quake(M,card.site,v));rounds.push({M,peak:r.peak,state:r.state,pts:roundPts(d,card,r.state)});pts+=roundPts(d,card,r.state);if(r.state===3)break;}return{rounds,rent:pts,bonus:bonusPts(d,card),total:pts+bonusPts(d,card)};}
 
 // ---------------------------------------------------------------- helpers
 const $=(s,e=document)=>e.querySelector(s);
@@ -209,7 +226,6 @@ const MISSIONS={
   story:"A city is built on <b>soft soil</b> that used to be the bottom of a lake. It needs an apartment tower with at least <b>10 floors</b>. The expected quake is <b>magnitude 7.0</b>."},
  d:{name:"Hospital",site:"rock",M:8,minF:12,budget:12,goal:0.25,goalText:"No damage (damage meter under 25%). A hospital must keep working after the biggest quake, when people need it most.",
   story:"A big city on <b>bedrock</b> needs a hospital with at least <b>12 floors</b>. It must survive a <b>magnitude 8.0</b> quake, about 30 times stronger than a 7.0."}};
-const SHAKEOFF={name:"Shake-Off entry",site:"soft",minF:10,budget:12};
 const STEPS=[
  {id:"start",part:"Start",title:"How this works",render:rStart},
  {id:"a",part:"A. The shake table",title:"A. Why buildings sway",render:rSway},
@@ -247,7 +263,7 @@ function rStart(m){
  <li>You work <b>alone</b>, from Step 1 to Step ${STEPS.length}. Use the <b>Next step</b> button at the bottom of each page.</li>
  <li>Blue boxes tell you exactly what to click. Yellow boxes tell you what to <b>write in your packet</b>.</li>
  <li>Every student gets the same earthquakes, so the same design always gets the same result. Test as many designs as you like.</li>
- <li>At the end you design one tower for the class <b>Shake-Off</b>. Your group picks its best tower and your teacher tests every group's tower on the TV.</li></ol></div>
+ <li>At the end your group gets a <b>client card</b> and designs one tower for the class <b>Shake-Off</b>. Your teacher tests every group's tower on the TV.</li></ol></div>
  <p>Today you are a <b>structural engineer</b>. Earthquakes almost never hurt people directly. Falling buildings do. Your job: design buildings that stay standing, <b>without going over budget</b>.</p>
  <div class="story"><b class="t">Your tools</b>
  <b>Material:</b> wood (cheap, light, only up to 6 floors), reinforced concrete (stiff, but cracks easily), or steel (bends a lot before it breaks, costs more).<br>
@@ -388,23 +404,35 @@ function rMission(m,id){const spec=MISSIONS[id];
  m.appendChild(MQ[id]());
 }
 
-// ---------------------------------------------------------------- E: shake-off entry
+// ---------------------------------------------------------------- E: shake-off entry (client cards)
+let CARD="A";
 function rShakeOff(m){
- m.appendChild(el(`<div class="story"><b class="t">The Shake-Off rules</b>Design an apartment tower for the <b>soft lakebed</b> from Mission 2.
- <ul style="margin:4px 0 0;padding-left:20px"><li>At least <b>10 floors</b>, budget <b>$12 million</b>.</li>
- <li>On the TV, your teacher runs every group's tower through bigger and bigger quakes: 7.0, 7.5, 8.0, 8.5, 9.0, 9.5. A tower that collapses is out.</li>
- <li>If more than one tower is still standing at the end, the one with the <b>lowest damage meter</b> wins.</li></ul></div>
- <div class="do"><b class="t">Do this</b><ol><li>Build your best tower. Use the <b>Practice quake</b> buttons to test it against any size.</li><li>Copy your <b>design code</b> into your packet.</li><li>When your teacher says so, compare codes with your group and pick ONE tower to enter.</li></ol></div>`));
- let M=7;const holder=document.createElement("div");m.appendChild(holder);
- const pick=el(`<div class="ctrl">Practice quake: ${[7,7.5,8,8.5,9,9.5].map(v=>`<button class="btn ghost${v===7?" sel":""}" data-m="${v}">M ${v.toFixed(1)}</button>`).join("")}</div>`);
- m.insertBefore(pick,holder);
- pick.onclick=e=>{const b=e.target.closest("button");if(!b)return;M=+b.dataset.m;pick.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));};
- const out=el(`<div style="margin-top:12px">Your Shake-Off design code:<br><span class="codebox" id="cb"></span> <span id="ok"></span></div>`);
- lab(holder,{...SHAKEOFF,M:7,goal:null},{M:()=>M,start:{mat:"concrete",floors:10},onChange:d=>{const c=cost(d),okk=c<=12&&d.floors>=10;
-  $("#cb",out).textContent=code(d);$("#ok",out).innerHTML=okk?'<span style="color:var(--ok);font-weight:700">Legal entry</span>':'<span style="color:var(--bad);font-weight:700">Over the $12 million budget</span>';if(okk)mark("e");}});
- m.appendChild(out);
- m.appendChild(el(`<div class="write">Shake-Off box: your design code, its cost, and the biggest practice quake it survived.</div>
+ m.appendChild(el(`<div class="story"><b class="t">The Shake-Off rules</b>Your teacher gives your group a <b>client card</b> (A to H). Each card has its own site, floors and budget, so every group is solving a different problem.
+ <ul style="margin:4px 0 0;padding-left:20px"><li>On the TV, every tower faces quakes of 7.0, 7.5, 8.0, 8.5, 9.0, 9.5 on its own site. A tower that collapses stops earning points.</li>
+ <li>Each round your tower is standing, it earns <b>floors &times; your card's points per floor</b> (half if it has Severe damage). More floors = more points, but more risk.</li>
+ <li>Bonus: <b>${BONUS} points for every $1 million you don't spend</b>.</li>
+ <li>The Shake-Off uses <b>new earthquake recordings</b>, not these practice ones. Leave a safety margin!</li></ul></div>
+ <div class="do"><b class="t">Do this</b><ol><li>Click your group's client card below.</li><li>Build a tower. Test it with the <b>Practice quake</b> buttons, then press <b>Score my tower</b> to see its practice score.</li><li>Copy your design code and practice score into your packet. When your teacher says so, your group picks ONE tower.</li></ol></div>`));
+ const pickC=el(`<div class="ctrl">Client card: ${CARDS.map(c=>`<button class="btn ghost${c.id===CARD?" sel":""}" data-c="${c.id}" title="${c.name}">${c.id}</button>`).join("")}</div><div class="goal" id="cinfo" style="margin-top:10px"></div>`);
+ m.appendChild(pickC);
+ const area=document.createElement("div");m.appendChild(area);
+ m.appendChild(el(`<div class="write">Shake-Off box: your client card, design code, cost and practice score.</div>
  <p class="muted">How codes work: the letter is the material (W wood, C concrete, S steel), the number is the floors, then B = bracing, D = damper, I = isolators. Example: <b>C12-BI</b> = 12-floor concrete tower with bracing and isolators.</p>`));
+ function build(){const card=cardOf(CARD);area.innerHTML="";
+  $("#cinfo",pickC).innerHTML=`<b>Card ${card.id}: ${card.name}</b> &middot; ${card.site==="soft"?"soft soil (old lakebed)":"solid bedrock"} &middot; at least <b>${card.minF} floors</b> &middot; budget <b>${money(card.budget)}</b> &middot; <b>${card.ppf} points per floor</b> each round`;
+  let M=7;const pick=el(`<div class="ctrl">Practice quake: ${LADDER.map(v=>`<button class="btn ghost${v===7?" sel":""}" data-m="${v}">M ${v.toFixed(1)}</button>`).join("")}</div>`);area.appendChild(pick);
+  pick.onclick=e=>{const b=e.target.closest("button");if(!b)return;M=+b.dataset.m;pick.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));};
+  const holder=document.createElement("div");area.appendChild(holder);
+  const out=el(`<div style="margin-top:12px">Your Shake-Off design code:<br><span class="codebox" id="cb"></span> <span id="ok"></span>
+   <div class="ctrl"><button class="btn" id="sc">Score my tower on all 6 practice quakes</button></div><div id="sco"></div></div>`);
+  let cur=null;
+  lab(holder,{name:card.name,site:card.site,minF:card.minF,budget:card.budget,goal:null},{M:()=>M,start:{mat:card.minF<=6?"wood":"concrete",floors:card.minF},onChange:d=>{cur=d;const err=legal(d,card);
+   $("#cb",out).textContent=code(d);$("#ok",out).innerHTML=!err?'<span style="color:var(--ok);font-weight:700">Legal entry for card '+card.id+'</span>':'<span style="color:var(--bad);font-weight:700">'+err+'</span>';$("#sco",out).innerHTML="";if(!err)mark("e");}});
+  area.appendChild(out);
+  $("#sc",out).onclick=()=>{const d={...cur},err=legal(d,card);if(err){$("#sco",out).innerHTML=`<p style="color:var(--bad);font-weight:700">${err}</p>`;return;}const r=fullScore(d,card,0);
+   $("#sco",out).innerHTML=`<div class="tw"><table><tr><th>Quake</th>${r.rounds.map(x=>`<th>M ${x.M.toFixed(1)}</th>`).join("")}<th>Budget bonus</th><th>Practice score</th></tr><tr><td>Points</td>${r.rounds.map(x=>`<td style="color:${STATES[x.state].col};font-weight:700">${x.state===3?"collapsed":x.pts}</td>`).join("")}<td>${r.bonus}</td><td style="font-weight:800;font-size:18px">${r.total}</td></tr></table></div><p class="muted">Remember: the real Shake-Off quakes are different recordings. A tower that only just survived here might not survive there.</p>`;};}
+ pickC.onclick=e=>{const b=e.target.closest("button");if(!b)return;CARD=b.dataset.c;pickC.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));build();};
+ build();
 }
 
 // ---------------------------------------------------------------- challenge

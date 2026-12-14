@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escape the Volcano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Escape the Volcano: group escape room. One device per group. Six locks in any order, then the helicopter. */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe8,#191514);--panel:light-dark(#fff,#241e1c);--ink:light-dark(#231b18,#f2ebe6);--muted:light-dark(#6b5d56,#b3a59d);--line:light-dark(#dccfc5,#3b312d);--lava:light-dark(#d9430f,#ff6a2b);--gold:light-dark(#a86a00,#ffb703);--ok:light-dark(#067647,#4ade80);--okbg:light-dark(#e7f6ee,#12291c);--basalt:#231b18}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+header{background:var(--basalt);color:#f6ede7;padding:14px max(16px,4vw);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+header h1{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:800;margin-right:auto}
+header h1 span{color:#ff6a2b}
+.stat{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.stat small{display:block;font-size:12px;font-weight:600;color:#c9b8ad}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.locks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:16px 0}
+.lk{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;color:var(--ink);display:grid;gap:4px;min-height:96px}
+.lk b{font-size:19px}.lk span{color:var(--muted);font-size:15px}
+.lk.open{border-color:var(--ok);background:var(--okbg)}
+.lk.bonus{border-style:dashed;border-color:var(--gold)}
+.lk:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:8px}
+.panel h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q p{margin:0 0 8px}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px;font-weight:600}
+.ch button.on{border-color:var(--lava);background:var(--lava);color:#fff}
+.btn{border:2px solid var(--lava);background:var(--lava);color:#fff;border-radius:10px;padding:10px 18px;font-weight:800;cursor:pointer;min-height:46px}
+.btn.ghost{background:transparent;color:var(--lava)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+input.code{font-size:22px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:9em}
+input.num{font-size:18px;padding:7px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:7em}
+.msg{font-weight:800;min-height:1.5em}
+.msg.bad{color:var(--lava)}.msg.good{color:var(--ok)}
+.hint{background:var(--bg);border-left:4px solid var(--gold);padding:8px 12px;border-radius:6px;margin-top:10px;display:none}
+.hint.on{display:block}
+.shake{animation:sh .4s}@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+.fig{width:100%;max-width:520px;height:auto;display:block;margin:6px 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.figs .q{border:1px solid var(--line);border-radius:12px;padding:10px}
+.start{display:grid;gap:14px;max-width:640px}
+.start input{font-size:20px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.win{text-align:center;padding:30px 16px}
+.win h2{font-size:clamp(30px,6vw,56px);margin:0;color:var(--ok)}
+.win .big{font-size:clamp(26px,5vw,44px);font-weight:800;letter-spacing:.1em;color:var(--lava)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:center}
+.hero svg{width:100%;height:auto}
+@media (max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+.muted{color:var(--muted)}
+</style></head><body>
+<header><h1>Escape the <span>Volcano</span></h1>
+<div class="stat"><small>Group</small><span id="gName">-</span></div>
+<div class="stat"><small>Locks open</small><span id="gLocks">0 / 6</span></div>
+<div class="stat"><small>Your time</small><span id="gTime">0:00</span></div></header>
+<main id="app"></main>
+<script>
+{
+const KEY="etv-v1";
+const hsh=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return x.toString(36)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S={name:"",start:0,pen:0,open:{},pick:{},hints:{},end:0,bonus:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const app=document.getElementById("app");
+const RIS=["Igneous","Sedimentary","Metamorphic"];
+const blocks=(type)=>{ /* cross-section fault diagrams, hanging wall on the right */
+ if(type==="SS")return `<svg viewBox="0 0 160 90" class="fig"><text x="80" y="9" font-size="7" text-anchor="middle" fill="currentColor">Looking down from above</text><rect x="5" y="13" width="150" height="34" fill="#d9b48f"/><rect x="5" y="49" width="150" height="34" fill="#c38a5a"/><line x1="5" y1="48" x2="155" y2="48" stroke="#231b18" stroke-width="1.5"/><line x1="70" y1="13" x2="70" y2="47" stroke="#fff" stroke-width="3"/><line x1="92" y1="49" x2="92" y2="83" stroke="#fff" stroke-width="3"/><path d="M110,30 h30 l-6,-5 M140,30 l-6,5" stroke="#d9430f" stroke-width="3" fill="none"/><path d="M50,66 h-30 l6,-5 M20,66 l6,5" stroke="#d9430f" stroke-width="3" fill="none"/><text x="81" y="88" font-size="6.5" text-anchor="middle" fill="currentColor">white line = a fence</text></svg>`;
+ const off=type==="N"?12:-12,top=25+off,xl=73+(top-25)*22/60;
+ const arrows=type==="N"?'<path d="M30,15 h-20 l5,-4 M10,15 l5,4 M125,15 h20 l-5,-4 M145,15 l-5,4" stroke="#d9430f" stroke-width="3" fill="none"/>':'<path d="M10,15 h20 l-5,-4 M30,15 l-5,4 M145,15 h-20 l5,-4 M125,15 l5,4" stroke="#d9430f" stroke-width="3" fill="none"/>';
+ return `<svg viewBox="0 0 160 90" class="fig"><polygon points="5,25 73,25 95,85 5,85" fill="#d9b48f"/><polygon points="${xl},${top} 155,${top} 155,85 95,85" fill="#c38a5a"/><line x1="5" y1="45" x2="80.3" y2="45" stroke="#8a5a32" stroke-width="2"/><line x1="${73+(45+off-25)*22/60}" y1="${45+off}" x2="155" y2="${45+off}" stroke="#8a5a32" stroke-width="2"/><line x1="${Math.min(xl,73)-2}" y1="${Math.min(top,25)-3}" x2="96" y2="87" stroke="#231b18" stroke-width="1.5"/>${arrows}</svg>`};
+const LOCKS=[
+ {id:1,t:"Lock 1: Rock Cycle Relay",s:"How did each rock form?",kind:"pick",
+  intro:"The hut's door has five rock samples. Pick how each one formed. Each answer adds a letter to the code.",
+  qs:[["Lava pours out and cools fast on the surface.",["M","T","K"]],["Sand grains are pressed and cemented together.",["E","A","O"]],["Limestone is squeezed and heated deep underground until it becomes marble.",["L","U","G"]],["Shells and mud pile up on the sea floor and harden into rock.",["P","M","R"]],["Magma cools slowly underground and grows big crystals.",["A","I","E"]]],
+  opts:RIS,h:"Igneous = from melted rock (magma or lava). Sedimentary = bits pressed and cemented. Metamorphic = changed by heat and pressure without melting.",code:"3hsf8i"},
+ {id:2,t:"Lock 2: Layer Lock",s:"Oldest to youngest",kind:"type",
+  intro:"A cliff by the trail shows rock layers and a dike (a sheet of igneous rock that cut through them). Read the letters from OLDEST to YOUNGEST. That's the code.",
+  fig:`<svg viewBox="0 0 300 170" class="fig"><rect x="10" y="20" width="280" height="35" fill="#e9c46a"/><rect x="10" y="55" width="280" height="35" fill="#c9a27a"/><rect x="10" y="90" width="280" height="35" fill="#a3b18a"/><rect x="10" y="125" width="280" height="35" fill="#9c8b7a"/><polygon points="170,20 196,20 186,160 160,160" fill="#5b3a29"/><g font-size="20" font-weight="800" fill="#231b18"><text x="60" y="44">N</text><text x="60" y="79">O</text><text x="60" y="114">T</text><text x="60" y="149">S</text><text x="176" y="98" fill="#fff">E</text></g><text x="150" y="14" font-size="11" text-anchor="middle" fill="currentColor">Cliff face</text></svg>`,
+  ph:"5 letters",h:"The bottom layer was laid down first. Anything that cuts through layers formed AFTER them.",code:"3u1x46"},
+ {id:3,t:"Lock 3: Boundary Match",s:"Where do plates meet?",kind:"pick",
+  intro:"The radio only works if you tune it to the right plate boundaries. Divergent = 1, Convergent = 2, Transform = 3.",
+  qs:[["Himalayas: the tallest mountains on Earth",["1","2","3"]],["Iceland: a ridge splitting the island apart",["1","2","3"]],["Mariana Trench: the deepest place in the ocean",["1","2","3"]],["San Andreas Fault: plates grinding sideways",["1","2","3"]]],
+  opts:["Divergent","Convergent","Transform"],h:"Pull apart = divergent. Crash together (mountains or trenches) = convergent. Slide past = transform.",code:"yhwh3b"},
+ {id:4,t:"Lock 4: Deep Time Math",s:"Three numbers",kind:"type",
+  intro:"The supply box has a 3-digit lock. Each answer is one digit, in order A, B, C.",
+  list:["<b>A.</b> A rock started with 80 g of a radioactive element. Now 10 g are left. How many half-lives have passed?","<b>B.</b> New seafloor spreads away from a ridge at 5 cm per year. How many million years does it take to move 250 km? (1 km = 100,000 cm)","<b>C.</b> A Hawaiian island is now 640 km from the hotspot. The plate moves 8 cm per year. How many million years old is the island?"],
+  ph:"ABC",h:"A: halve 80 until you reach 10 and count the steps. B and C: change km to cm, then divide by the speed. Your answer is in years, so count the millions.",code:"374eez"},
+ {id:5,t:"Lock 5: Fault Finder",s:"From Tuesday's lesson",kind:"pick",
+  intro:"Three cracks have opened near the hut. Name each fault. The brown line is the same rock layer on both sides. The red arrows show the push or pull.",
+  qs:[["Crack 1",["N","R","S"],"R"],["Crack 2",["N","R","S"],"SS"],["Crack 3",["N","R","S"],"N"]],
+  opts:["Normal","Reverse","Strike-slip"],h:"Look at the block on the right (above the slanted fault). Pulled apart and it slid down = normal. Pushed together and it moved up = reverse. Sliding sideways = strike-slip.",code:"376lhm"},
+ {id:6,t:"Lock 6: Quake Clue",s:"P and S waves",kind:"two",
+  intro:"Magma is moving under the volcano and making small quakes. Use the rule from Tuesday: S time − P time = lag, and lag × 8 = distance in km.",
+  list:["<b>Quake 1:</b> the hut's seismograph shows P at 10 s and S at 16 s. How many km away?","<b>Quake 2:</b> P at 20 s and S at 35 s. How many km away?"],
+  h:"Quake 1: 16 − 10 = 6 seconds of lag. Now multiply by 8. Do the same for Quake 2.",code:"1niedmu"}
+];
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const elapsed=()=>S.start?((S.end||Date.now())-S.start)/1000+S.pen*60:0;
+let view="home";
+function hdr(){document.getElementById("gName").textContent=S.name||"-";document.getElementById("gLocks").textContent=Object.keys(S.open).length+" / 6";document.getElementById("gTime").textContent=fmt(elapsed())}
+setInterval(hdr,1000);
+const volcano=`<svg viewBox="0 0 300 220" aria-hidden="true"><path d="M0,220 L110,70 Q150,55 190,70 L300,220 Z" fill="#3b2a24"/><path d="M118,72 Q150,60 182,72 L170,100 Q150,92 130,100 Z" fill="#ff6a2b"/><path d="M140,80 q-4,40 -26,80 M160,82 q8,46 30,90" stroke="#ff6a2b" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="130" cy="40" r="16" fill="#8d7f78" opacity=".7"/><circle cx="160" cy="22" r="20" fill="#8d7f78" opacity=".6"/><circle cx="185" cy="40" r="13" fill="#8d7f78" opacity=".5"/><rect x="40" y="186" width="34" height="20" fill="#f4efe8"/><path d="M36,188 L57,172 L78,188 Z" fill="#d9430f"/></svg>`;
+function render(){
+ hdr();
+ if(!S.start){app.innerHTML=`<div class="hero"><div class="start"><h2 style="margin:0;font-size:clamp(26px,4vw,40px)">Mount Ardor is waking up.</h2><p>Your group of volcanologists is stuck in a research hut on the slope. Open all six locks to reach the helicopter before the lava clock on the TV runs out.</p><p class="muted">One device per group. Locks can be opened in any order. A wrong code just jams the lock, so try again. Hints cost 1 minute.</p><label for="nm"><b>Group name</b></label><input id="nm" maxlength="24" autocomplete="off" placeholder="e.g. The Magma Squad"><div><button class="btn" id="go">Start the escape</button></div></div>${volcano}</div>`;
+  document.getElementById("go").onclick=()=>{const v=document.getElementById("nm").value.trim();if(!v){document.getElementById("nm").focus();return}S.name=v;S.start=Date.now();save();render()};return}
+ const n=Object.keys(S.open).length;
+ if(n===6&&!S.end){S.end=Date.now();save()}
+ if(view==="home"){
+  app.innerHTML=(S.end?`<div class="panel win"><h2>You escaped!</h2><p>Show this screen to your teacher.</p><p class="big">RESCUE ${esc(S.name.toUpperCase())}</p><p class="stat" style="font-size:28px">Escape time: ${fmt(elapsed())}${S.pen?` (includes ${S.pen} hint min)`:""}</p><p class="muted">Done early? Try the Bonus lock below for extra credit.</p></div>`:`<p>Pick a lock. Open all six to call the helicopter.</p>`)+
+  `<div class="locks">${LOCKS.map(L=>`<button class="lk${S.open[L.id]?" open":""}" data-l="${L.id}"><b>${S.open[L.id]?"Open: ":""}${L.t}</b><span>${L.s}</span></button>`).join("")}<button class="lk bonus${S.bonus?" open":""}" data-l="7"><b>${S.bonus?"Open: ":""}Bonus lock: Volcanologist Challenge</b><span>High school math. Extra credit.</span></button></div>`;
+  app.querySelectorAll(".lk").forEach(b=>b.onclick=()=>{view=+b.dataset.l;render();scrollTo(0,0)});return}
+ if(view===7)return bonus();
+ const L=LOCKS.find(x=>x.id===view),open=S.open[L.id];
+ const pick=S.pick[L.id]||{};
+ let body="";
+ if(L.kind==="pick"){
+  body=L.id===5?`<div class="figs">${L.qs.map((q,i)=>`<div class="q"><p><b>${q[0]}</b></p>${blocks(q[2])}<div class="ch">${L.opts.map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${pick[i]===j?"on":""}">${o}</button>`).join("")}</div></div>`).join("")}</div>`
+   :L.qs.map((q,i)=>`<div class="q"><p><b>${i+1}.</b> ${q[0]}</p><div class="ch">${L.opts.map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${pick[i]===j?"on":""}">${o}${L.id===3?" ("+(j+1)+")":""}</button>`).join("")}</div></div>`).join("");
+  body+=`<div class="row"><span>Code: <b style="font-size:22px;letter-spacing:.15em" id="cd">${L.qs.map((q,i)=>pick[i]===undefined?"_":q[1][pick[i]]).join("")}</b></span></div>`;
+ }else if(L.kind==="type"){
+  body=(L.fig||"")+(L.list?`<div>${L.list.map(x=>`<p class="q">${x}</p>`).join("")}</div>`:"")+`<div class="row"><label>Code <input class="code" id="cd" placeholder="${L.ph}" autocomplete="off" maxlength="8"></label></div>`;
+ }else{
+  body=`<div>${L.list.map(x=>`<p class="q">${x}</p>`).join("")}</div><div class="row"><label>Quake 1 <input class="num" id="a1" inputmode="numeric"> km</label><label>Quake 2 <input class="num" id="a2" inputmode="numeric"> km</label></div>`;
+ }
+ app.innerHTML=`<div class="panel" id="pn"><div class="row" style="margin:0 0 8px"><button class="btn ghost" id="back">&larr; All locks</button></div><h2>${L.t}</h2><p>${L.intro}</p>${body}
+ <div class="row">${open?`<span class="msg good">Unlocked!</span>`:`<button class="btn" id="try">Try the lock</button><button class="btn ghost" id="hint">${S.hints[L.id]?"Show hint":"Hint (+1 min)"}</button><span class="msg" id="msg"></span>`}</div><div class="hint${S.hints[L.id]?" on":""}" id="ht">${L.h}</div></div>`;
+ document.getElementById("back").onclick=()=>{view="home";render()};
+ app.querySelectorAll(".ch button").forEach(b=>b.onclick=()=>{if(open)return;S.pick[L.id]=S.pick[L.id]||{};S.pick[L.id][b.dataset.q]=+b.dataset.o;save();render()});
+ if(open)return;
+ document.getElementById("hint").onclick=()=>{if(!S.hints[L.id]){S.hints[L.id]=1;S.pen++;save()}document.getElementById("ht").classList.add("on");document.getElementById("hint").textContent="Show hint";hdr()};
+ document.getElementById("try").onclick=()=>{
+  let c="";
+  if(L.kind==="pick"){if(L.qs.some((q,i)=>pick[i]===undefined)){msg("Answer every part first.");return}c=L.qs.map((q,i)=>q[1][pick[i]]).join("")}
+  else if(L.kind==="type")c=document.getElementById("cd").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  else c=document.getElementById("a1").value.replace(/\D/g,"")+"|"+document.getElementById("a2").value.replace(/\D/g,"");
+  if(hsh(c)===L.code){S.open[L.id]=1;save();render();if(Object.keys(S.open).length===6){view="home";setTimeout(render,900)}}
+  else{msg("Jammed! Check your work and try again.");const p=document.getElementById("pn");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake")}
+ };
+ function msg(t){const m=document.getElementById("msg");m.textContent=t;m.className="msg bad"}
+}
+function bonus(){
+ app.innerHTML=`<div class="panel"><div class="row" style="margin:0 0 8px"><button class="btn ghost" id="back">&larr; All locks</button></div><h2>Bonus lock: Volcanologist Challenge</h2>
+ <p>For detectives who want a real challenge. This is high school math and physics. Use a calculator and write your work on paper to show your teacher. Worth +2 extra credit.</p>
+ <p class="q"><b>Part 1.</b> Mount Ardor is shaped like a cone 3 km tall with a base radius of 12 km. The volume of a cone is V = &#8531; &times; &pi; &times; r&sup2; &times; h. What is its volume, to the nearest whole km&sup3;?</p>
+ <p class="q"><b>Part 2.</b> The magma chamber is 6 km deep. The pressure from the rock above it is P = &rho; &times; g &times; h, with rock density &rho; = 2,700 kg/m&sup3;, g = 9.8 m/s&sup2; and h in meters. The answer is in pascals (Pa). What is it in megapascals (1 MPa = 1,000,000 Pa), to the nearest whole number?</p>
+ <p class="q"><b>Part 3 (on paper).</b> Air pressure at sea level is about 0.1 MPa. How many times stronger is the pressure on the magma chamber? Why does gas dissolved in magma bubble out as the magma rises, like opening a soda?</p>
+ <div class="row"><label>Part 1 <input class="num" id="b1" inputmode="numeric"> km&sup3;</label><label>Part 2 <input class="num" id="b2" inputmode="numeric"> MPa</label>${S.bonus?`<span class="msg good">Unlocked! Show your teacher your Part 3 answer.</span>`:`<button class="btn" id="try">Try the lock</button><span class="msg bad" id="msg"></span>`}</div>
+ <p class="muted">Optional teach-back: be ready to explain Part 3 to the class in 2 minutes.</p></div>`;
+ document.getElementById("back").onclick=()=>{view="home";render()};
+ const t=document.getElementById("try");if(t)t.onclick=()=>{const a=+document.getElementById("b1").value,b=+document.getElementById("b2").value;
+  if(Math.abs(a-452)<=2&&Math.abs(b-159)<=2){S.bonus=1;save();bonus()}else document.getElementById("msg").textContent="Jammed! Check your units."};
+}
+render();
+}
+</script>
+<p style="text-align:center;font-size:13px;color:#8a7d76;padding:0 16px 20px">Starting over on a shared device? <button id="rs" style="border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer">Reset this device</button></p>
+<script>{let n=0;document.getElementById("rs").onclick=e=>{if(++n<2){e.target.textContent="Tap again to erase this group's progress";return}try{localStorage.removeItem("etv-v1")}catch(x){}location.reload()}}</script>
+</body></html>

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block 4.2 - Extreme Cell Design Challenge</title>
+<style>
+:root{--ink:#0f172a;--dim:#475569;--line:#cbd5e1;--bg:#eef2f6;--card:#fff;--acc:#0e7490}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:16.5px}
+header{background:#0b2530;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0;letter-spacing:.02em}header .sub{color:#a5d8e6;font-size:14px}
+#score{margin-left:auto;background:#ffd166;color:#111;font-weight:800;border-radius:999px;padding:5px 14px;font-size:15px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;background:#123845}
+#tabs button{font:inherit;font-size:14px;font-weight:700;padding:6px 13px;border-radius:999px;border:none;background:#1d5466;color:#d6eef5;cursor:pointer;margin:0}
+#tabs button.on{background:#ffd166;color:#111}#tabs button.done{background:#2f7d47;color:#fff}#tabs button.lock{opacity:.4;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(560px,1.5fr) minmax(380px,1fr);gap:14px;padding:14px;max-width:1650px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#vcard{position:sticky;top:8px;align-self:start}
+#view canvas{width:100%;display:block;border-radius:8px;background:#0b2530}
+#vbar{display:flex;gap:14px;align-items:center;font-size:14px;color:var(--dim);margin:7px 2px 0;flex-wrap:wrap}
+#vbar label{cursor:pointer}
+h2{margin:0 0 4px;font-size:21px}h3{margin:12px 0 4px;font-size:16.5px}
+p{margin:0 0 8px;line-height:1.42}
+.place{color:var(--dim);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:4px}
+th,td{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}th{background:#eef6f9;white-space:nowrap}
+.cat{border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin:7px 0}
+.cat .ch{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cat .unit{font-size:12.5px;color:var(--dim)}
+.opts{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 3px}
+.opts button{font:inherit;font-size:14.5px;font-weight:700;padding:6px 11px;border-radius:8px;border:2px solid #94a3b8;background:#fff;cursor:pointer}
+.opts button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.desc{font-size:13.5px;color:var(--dim);line-height:1.35;min-height:18px}
+button.go{font:inherit;font-weight:800;font-size:17px;padding:10px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;margin:6px 6px 4px 0}
+button.alt{font:inherit;font-weight:700;font-size:15px;padding:8px 14px;border-radius:10px;border:2px solid var(--ink);background:#fff;cursor:pointer;margin:6px 6px 4px 0}
+button:disabled{opacity:.35;cursor:not-allowed}
+input[type=text]{font:inherit;font-size:16px;padding:6px 9px;border:2px solid #94a3b8;border-radius:8px;width:230px}
+.res{border-radius:10px;padding:9px 12px;margin:8px 0}.res.ok{background:#e8f6ec;border:1px solid #6fbf86}.res.no{background:#fdecec;border:1px solid #e39a9a}
+.row{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed #d7dee6;font-size:14.5px;line-height:1.35}.row:last-child{border:none}
+.ic{flex:0 0 92px;font-weight:800}.ic.s3{color:#15803d}.ic.s2{color:#4d7c0f}.ic.s1{color:#b45309}.ic.s0{color:#b91c1c}
+.real{border:2px dashed var(--acc);border-radius:10px;padding:9px 12px;background:#f0fbfd;margin:8px 0;line-height:1.45}
+.log{font-size:14px;color:var(--dim)}.log li{margin-bottom:2px}
+.tip{background:#fff8db;border:1px solid #e5c04a;border-radius:9px;padding:7px 10px;font-size:14.5px;line-height:1.4;margin:6px 0}
+.big{font-size:18px}.pts{font-size:24px;font-weight:800;color:var(--acc)}
+.hab{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+@media (max-width:1050px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Extreme Cell Design Challenge</h1><span class="sub">Block 4.2 &middot; Units 1-3 review &middot; 7/8 combined &middot; design a cell that can survive where most life cannot</span><span id="score">Score: 0 / 500</span></header>
+<div id="tabs"></div>
+<main>
+<div class="card" id="vcard"><div id="view"><canvas id="cv" width="960" height="620"></canvas></div>
+<div id="vbar"><label><input type="checkbox" id="lbls" checked> Show labels</label><span id="vcap"></span></div></div>
+<div class="card" id="panel"></div>
+</main>
+<script>
+// Block 4.2 Extreme Cell Design Challenge: game data.
+// Scores: 3 thrives, 2 OK, 1 struggles, 0 fatal (the cell dies). Feedback says what happened and why, never which option to pick.
+var CATS = [
+ {id:'body', name:'Body plan', unit:'Units 1-2: cell types', opts:[
+  {id:'pro', label:'Prokaryote', desc:'Small and simple. No nucleus and no membrane-bound organelles. DNA sits in the cytoplasm.'},
+  {id:'euk', label:'Eukaryote', desc:'Larger. Has a nucleus and membrane-bound organelles (mitochondria, chloroplasts, vacuoles).'}]},
+ {id:'mem', name:'Membrane lipids', unit:'Unit 2: the cell membrane', opts:[
+  {id:'mix', label:'Standard mix', desc:'Each phospholipid has one straight tail and one kinked tail, like most cells near room or body temperature.'},
+  {id:'str', label:'Straight tails', desc:'Saturated tails pack together tightly. The membrane is stiff.'},
+  {id:'kink', label:'Kinked tails', desc:'Unsaturated tails have bends, so they cannot pack tightly. The membrane is loose and fluid.'},
+  {id:'arc', label:'Single-layer lipids', desc:'Archaea style: each lipid spans the whole membrane, with a head on both sides.'}]},
+ {id:'nrg', name:'Energy source', unit:'Unit 3: energetics', opts:[
+  {id:'photo', label:'Photosynthesis', desc:'Light + CO₂ + water → glucose + O₂.'},
+  {id:'aer', label:'Aerobic respiration', desc:'Eat food. Glucose + O₂ → CO₂ + water + about 32 ATP.'},
+  {id:'chemo', label:'Chemosynthesis', desc:'Make glucose from CO₂ using energy from chemicals such as hydrogen sulfide or hydrogen gas.'},
+  {id:'ferm', label:'Fermentation', desc:'Eat food. Break down glucose without oxygen: 2 ATP per glucose.'}]},
+ {id:'wat', name:'Water balance', unit:'Unit 2: osmosis', opts:[
+  {id:'sol', label:'Build up solutes', desc:'Fill the cytoplasm with dissolved molecules (like glycerol), so the inside is very concentrated.'},
+  {id:'wall', label:'Strong cell wall', desc:'A rigid wall outside the membrane. It keeps the cell from bursting.'},
+  {id:'cv', label:'Contractile vacuole', desc:'An organelle that collects extra water and pumps it out of the cell. Uses ATP.'},
+  {id:'none', label:'Nothing extra', desc:'Just the cell membrane.'}]},
+ {id:'prot', name:'Special protection', unit:'Units 2-3: proteins and enzymes', opts:[
+  {id:'heat', label:'Heat-stable proteins', desc:'Enzymes with extra bonds that hold their shape at high temperatures.'},
+  {id:'anti', label:'Antifreeze proteins', desc:'Proteins that stick to tiny ice crystals and stop them from growing.'},
+  {id:'pig', label:'Colored pigments', desc:'Orange and red molecules (carotenoids) that absorb UV and strong light.'},
+  {id:'coat', label:'Dormant coat', desc:'The cell can wrap itself in a thick coat and shut down until conditions improve.'}]}
+];
+
+var ENVS = [
+ {id:'hot', tab:'1 · Acid hot spring', title:'Mission 1: The Acid Hot Spring', place:'A steaming pool in Yellowstone National Park, USA',
+  data:[['Temperature','80 °C'],['Acidity','pH 3 (strongly acidic)'],['Light','Bright sunlight at the surface'],['Salt','Almost none (much less than inside a cell)'],['Oxygen','Very little. Hot water holds little dissolved oxygen.'],['Chemicals','Lots of sulfur and hydrogen sulfide (rotten-egg smell)'],['Food','Very little']],
+  real:{name:'Sulfolobus acidocaldarius', text:'An archaeon (a prokaryote) found in Yellowstone hot springs by Thomas Brock’s lab and described in 1972. It grows best near 75-80 °C at about pH 2-3 and gets its energy from sulfur compounds. Its membrane is made of single-layer lipids.'},
+  s:{body:{pro:[3,'Only prokaryotes (bacteria and archaea) are known to live above about 60 °C.'],euk:[0,'Too hot for a eukaryote. None is known to survive much above 60 °C. Your organelles and membranes fell apart.']},
+   mem:{mix:[0,'At 80 °C the membrane became so fluid that it leaked. Ions poured in and out and the cell died.'],str:[2,'Tight packing held the membrane together, but it still leaked a little at 80 °C.'],kink:[0,'The loose, fluid membrane fell apart at 80 °C.'],arc:[3,'Each lipid spans the whole membrane, so heat cannot pull two layers apart. Very little leaking.']},
+   nrg:{photo:[1,'There is sunlight, but the photosynthesis machinery breaks down above about 73 °C. You made very little food.'],aer:[1,'Hot water holds very little oxygen, and there is little food. You made only a trickle of ATP.'],chemo:[3,'The spring is full of sulfur and hydrogen sulfide. You made your own glucose from CO₂ with that chemical energy.'],ferm:[2,'Fermentation works without oxygen, but there is little food and you get only 2 ATP per glucose.']},
+   wat:{sol:[0,'Your cytoplasm was far more concentrated than the spring water. Water rushed in by osmosis and the cell burst.'],wall:[3,'Fresh water rushed in by osmosis, but the cell held its shape.'],cv:[2,'You kept up with the water rushing in, but pumping it out costs ATP all day.'],none:[1,'Water rushed in by osmosis. The cell swelled and nearly burst.']},
+   prot:{heat:[3,'Most proteins unfold (denature) at 80 °C. Yours kept their shape and kept working.'],anti:[0,'At 80 °C your enzymes unfolded (denatured) and the cell stopped working.'],pig:[0,'Your enzymes unfolded (denatured) at 80 °C and the cell stopped working.'],coat:[1,'A dormant cell can last through heat for a while, but it cannot grow or divide. You barely hung on.']}}},
+ {id:'vent', tab:'2 · Deep-sea vent', title:'Mission 2: The Black Smoker', place:'A hydrothermal vent 2,500 m down on the Pacific Ocean floor',
+  data:[['Temperature','80 °C in the water near the chimney (the chimney itself vents water over 300 °C)'],['Light','None. Total darkness.'],['Pressure','About 250 times the air pressure at the surface'],['Salt','Seawater, about 3.5% salt. A sea microbe’s cytoplasm is about as concentrated.'],['Oxygen','Very little near the vent'],['Chemicals','Hydrogen sulfide, hydrogen gas, carbon dioxide, metals'],['Food','Very little drifts down from the surface']],
+  real:{name:'Methanocaldococcus jannaschii', text:'An archaeon (a prokaryote) collected from a vent about 2,600 m deep in the Pacific in the early 1980s. It grows best near 85 °C and makes its food from hydrogen gas and carbon dioxide (a form of chemosynthesis), giving off methane. In 1996 it was the first archaeon to have its whole genome read.'},
+  s:{body:{pro:[3,'Prokaryotes live around vents, some in water hotter than 100 °C.'],euk:[0,'At 80 °C your organelles fell apart. Vent animals such as tube worms live farther out, in cooler water.']},
+   mem:{mix:[0,'At 80 °C the membrane became so fluid that it leaked, and the cell died.'],str:[2,'Tight packing held the membrane together, but it still leaked a little at 80 °C.'],kink:[0,'The loose, fluid membrane fell apart at 80 °C.'],arc:[3,'Each lipid spans the whole membrane, so heat cannot pull two layers apart.']},
+   nrg:{photo:[0,'It is completely dark 2,500 m down. You starved.'],aer:[1,'There is very little oxygen or food right at the vent. You made only a trickle of ATP.'],chemo:[3,'The vent pours out hydrogen sulfide and hydrogen gas. You used that chemical energy to build glucose from CO₂. Whole vent food webs run on this.'],ferm:[2,'Works without oxygen, but little food reaches the vent and you get only 2 ATP per glucose.']},
+   wat:{sol:[1,'Your cytoplasm became more concentrated than the seawater. Water flowed in and the cell swelled.'],wall:[3,'Your cytoplasm and the seawater are about balanced, and the wall adds support as hot and cold water mix.'],cv:[1,'Almost no extra water comes in here. You burned ATP pumping for nothing.'],none:[3,'Your cytoplasm and the seawater are about balanced, so water moves in and out evenly. No extra cost.']},
+   prot:{heat:[3,'Your enzymes held their shape at 80 °C.'],anti:[0,'At 80 °C your enzymes unfolded (denatured) and the cell stopped working.'],pig:[0,'Your enzymes unfolded (denatured) at 80 °C. In the dark, pigments did nothing.'],coat:[1,'A dormant cell can last through heat for a while, but it cannot grow or divide.']}}},
+ {id:'salt', tab:'3 · Salt lake', title:'Mission 3: The Pink Salt Lake', place:'A shallow salt lake, like the north arm of Utah’s Great Salt Lake',
+  data:[['Temperature','25-40 °C in summer'],['Salt','About 27%: almost 8 times saltier than the ocean, and far saltier than any normal cytoplasm'],['Light','Intense sunlight and UV all day. The lake is shallow.'],['Oxygen','Low. Salty water holds little oxygen.'],['Chemicals','Salt crusts at the shore. Little hydrogen sulfide.'],['Food','Some (dead cells and plant bits)']],
+  real:{name:'Dunaliella salina', text:'A single-celled green alga (a eukaryote) with no cell wall. It photosynthesizes, builds up glycerol inside to balance the salt outside, and makes so much orange beta-carotene that salt ponds turn red-orange. Salt-loving archaea such as Halobacterium also color these lakes pink.'},
+  s:{body:{pro:[3,'Salt-loving archaea and bacteria thrive here.'],euk:[3,'Some eukaryotic algae thrive here.']},
+   mem:{mix:[3,'At 25-40 °C this membrane was just fluid enough.'],str:[2,'It worked, but it was a little stiff at these temperatures, so transport was slow.'],kink:[2,'It worked, but it was a little too fluid and leaky in the hot summer water.'],arc:[3,'Very stable. Salt-lake archaea have these lipids too.']},
+   nrg:{photo:[3,'The shallow, sunny lake gave you free energy all day.'],aer:[2,'There is some food, but salty water holds little oxygen. You got by.'],chemo:[1,'There are few energy-rich chemicals here. You struggled to make food.'],ferm:[1,'Little food, and only 2 ATP per glucose. You barely got by.']},
+   wat:{sol:[3,'Your cytoplasm was as concentrated as the lake, so water stayed inside the cell.'],wall:[0,'The lake is far saltier than your cytoplasm (hypertonic). Water rushed out by osmosis and the cell shriveled inside its wall.'],cv:[0,'The lake is hypertonic. Water rushed out by osmosis, and pumping out more water made it worse. The cell shriveled.'],none:[0,'The lake is hypertonic. Water rushed out by osmosis and the cell shriveled.']},
+   prot:{heat:[1,'Not much use at 25-40 °C. Strong UV damaged your DNA all day.'],anti:[1,'The lake never freezes. Strong UV damaged your DNA all day.'],pig:[3,'Your pigments absorbed the strong UV and light before it could damage the cell.'],coat:[2,'You survived dry spells by going dormant when the lake shrank, but UV still slowed you down.']}}},
+ {id:'ice', tab:'4 · Antarctic sea ice', title:'Mission 4: Inside the Antarctic Sea Ice', place:'Frozen sea off Antarctica, late winter',
+  data:[['Temperature','−2 °C to −10 °C'],['Where you live','Tiny channels of liquid brine inside the ice. Freezing seawater leaves its salt behind, so the brine is several times saltier than seawater.'],['Light','Dim blue light that passes through the ice and snow'],['Oxygen','Some'],['Chemicals','Nutrients from seawater. No hydrogen sulfide.'],['Food','Very little']],
+  real:{name:'Fragilariopsis cylindrus', text:'A diatom: a single-celled alga (a eukaryote) with a shell made of glass-like silica. It photosynthesizes in dim light under the ice, builds up solutes to handle the brine, and makes ice-binding (antifreeze) proteins that keep ice crystals from growing.'},
+  s:{body:{pro:[3,'Bacteria live in the brine channels.'],euk:[3,'Algae such as diatoms (eukaryotes) are the main life in sea ice. They can turn the bottom of the ice brown.']},
+   mem:{mix:[1,'At −2 to −10 °C the membrane got stiff, and transport proteins slowed down.'],str:[0,'The tightly packed tails froze solid, like butter in a fridge. Nothing could cross the membrane.'],kink:[3,'The tails could not pack tightly, so the membrane stayed fluid in the cold.'],arc:[1,'Very stable, but too stiff in the cold. Transport slowed to a crawl.']},
+   nrg:{photo:[3,'Enough dim light came through the ice to power photosynthesis.'],aer:[2,'There is oxygen, but very little food in the ice. You got by.'],chemo:[0,'There are no energy-rich chemicals like hydrogen sulfide in sea ice. You starved.'],ferm:[1,'Very little food and only 2 ATP per glucose.']},
+   wat:{sol:[3,'Your cytoplasm was as concentrated as the brine, so water stayed inside the cell.'],wall:[1,'The brine is hypertonic. Water left the cell; the wall kept its shape, but the cell inside shrank.'],cv:[0,'The brine is hypertonic. Water rushed out by osmosis, and pumping out more made it worse.'],none:[0,'The brine is hypertonic. Water rushed out by osmosis and the cell shriveled.']},
+   prot:{heat:[1,'These stiff proteins worked slowly in the cold. Growing ice crystals damaged the membrane.'],anti:[3,'Ice crystals could not grow into your cell.'],pig:[1,'Light is dim here, so this did little. Growing ice crystals damaged the membrane.'],coat:[2,'You survived the coldest weeks dormant in a thick coat, but you could not grow.']}}},
+ {id:'eu', tab:'5 · Europa', title:'Mission 5: Europa, a Moon of Jupiter', place:'The ocean under Europa’s ice. No one knows if anything lives here. You decide.', open:true,
+  data:[['Ice shell','Probably 15-25 km thick (estimate)'],['Ocean','Liquid salt water under the ice, probably deeper than any ocean on Earth'],['Light','None below the ice'],['Under the ice','Near 0 °C, salty, dark'],['Seafloor','Maybe hot vents with hydrogen and sulfur compounds. Not yet known.'],['Oxygen','Maybe small amounts carried down from the surface (hypothesis)'],['Mission','NASA’s Europa Clipper launched in 2024 to study Europa from orbit.']],
+  habitats:{ice:'Just under the ice (cold, salty, dark)',vent:'At a seafloor vent (hot, chemicals, dark)'},
+  real:{name:'No answer key from nature (yet)', text:'No life has been found on Europa. Your design is a hypothesis. A strong design uses the data: no light, cold or hot water depending on where it lives, salt, and possible chemical energy.'},
+  sh:{ice:{body:{pro:[3,'A simple cell is the best bet. On Earth, prokaryotes appeared long before eukaryotes.'],euk:[2,'Possible, but on Earth complex cells appeared much later than simple ones.']},
+    mem:{mix:[1,'Stiff near 0 °C. Transport slowed down.'],str:[0,'The tightly packed tails froze solid near 0 °C.'],kink:[3,'Stayed fluid in the cold.'],arc:[1,'Too stiff in the cold.']},
+    nrg:{photo:[0,'No sunlight gets through kilometers of ice. You starved.'],aer:[1,'Oxygen is probably scarce. Not much to use.'],chemo:[3,'If hydrogen and sulfur compounds rise from the seafloor, you can make food in the dark.'],ferm:[2,'Works without oxygen, if there is food to ferment.']},
+    wat:{sol:[3,'The ocean is probably salty. Your cytoplasm matched it.'],wall:[2,'The wall held the cell’s shape, but salt still pulled some water out.'],cv:[1,'The salty water pulls water out of the cell. Pumping more out did not help.'],none:[1,'The salty water pulled water out of the cell.']},
+    prot:{heat:[1,'Stiff and slow in the cold.'],anti:[3,'Ice crystals near the ice shell could not grow into your cell.'],pig:[1,'In total darkness, pigments do nothing.'],coat:[2,'You could wait out hard times dormant.']}},
+   vent:{body:{pro:[3,'Prokaryotes are the only cells known to live this hot.'],euk:[0,'Too hot for a eukaryote. Your organelles fell apart.']},
+    mem:{mix:[0,'Too fluid at vent temperatures. The membrane leaked.'],str:[2,'Held together, with a little leaking.'],kink:[0,'Fell apart in the heat.'],arc:[3,'Stable in the heat.']},
+    nrg:{photo:[0,'Total darkness on the seafloor. You starved.'],aer:[1,'Oxygen is probably scarce. Not much to use.'],chemo:[3,'Vent chemicals gave you energy to make food in the dark.'],ferm:[2,'Works without oxygen, if there is food to ferment.']},
+    wat:{sol:[2,'You matched the salty water, mostly.'],wall:[3,'The wall held up as hot and cold water mixed.'],cv:[1,'Pumping water cost ATP you could not spare.'],none:[2,'Water moved in and out about evenly.']},
+    prot:{heat:[3,'Your enzymes held their shape in the heat.'],anti:[0,'Your enzymes unfolded (denatured) in the heat.'],pig:[0,'Your enzymes unfolded (denatured) in the heat.'],coat:[1,'Dormant, you can last a while, but cannot grow.']}}}}
+];
+
+// Combinations that do not exist in real cells. Each caps that category's score.
+var RULES = [
+ {when:{body:'pro',wat:'cv'}, cat:'wat', cap:1, text:'Prokaryotes cannot have a contractile vacuole: it is a membrane-bound organelle. Points cut.'},
+ {when:{body:'euk',mem:'arc'}, cat:'mem', cap:1, text:'No eukaryote is known to have archaea-style single-layer lipids. Points cut.'},
+ {when:{body:'euk',nrg:'chemo'}, cat:'nrg', cap:1, text:'No eukaryote does chemosynthesis on its own. (Tube worms rely on bacteria living inside them.) Points cut.'}
+];
+
+function scoreDesign(env, d, habitat) {
+  var tbl = env.open ? env.sh[habitat] : env.s, out = [], fatal = false, sum = 0;
+  CATS.forEach(function (c) {
+    var r = tbl[c.id][d[c.id]], s = r[0], t = r[1];
+    RULES.forEach(function (R) {
+      var hit = Object.keys(R.when).every(function (k) { return d[k] === R.when[k]; });
+      if (hit && R.cat === c.id && s > R.cap) { s = R.cap; t = R.text; }
+    });
+    if (s === 0) fatal = true; sum += s; out.push({cat: c.id, s: s, t: t});
+  });
+  return {cats: out, fatal: fatal, pct: fatal ? 0 : Math.round(sum / 15 * 100)};
+}
+
+</script>
+<script>
+var cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+var KEY='extremecell42-v1',TABS=['Start'].concat(ENVS.map(function(e){return e.tab;})).concat(['Results']);
+var HOT={hot:1,vent:1},COLD={ice:1},HYPER={salt:1,ice:1};
+function envHot(e,h){return HOT[e.id]||(e.open&&h==='vent');}
+function envCold(e,h){return COLD[e.id]||(e.open&&h==='ice');}
+function envHyper(e,h){return HYPER[e.id]||(e.open&&h==='ice');}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fresh(){var s={tab:0,order:{},m:{}};ENVS.forEach(function(e){s.order[e.id]={};CATS.forEach(function(c){s.order[e.id][c.id]=shuffle(c.opts.map(function(o){return o.id;}));});s.m[e.id]={d:{},name:'',hab:null,launches:[]};});return s;}
+var S;try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!S||!S.m||!S.order)S=fresh();save();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function opt(cid,oid){var c=CATS.filter(function(c){return c.id===cid;})[0];return c.opts.filter(function(o){return o.id===oid;})[0];}
+function pts(m){var best=0;m.launches.forEach(function(L,i){if(!L.fatal)best=Math.max(best,Math.max(30,L.pct-10*i));});return best;}
+function done(m){return m.launches.some(function(L){return !L.fatal;});}
+function total(){var t=0;ENVS.forEach(function(e){t+=pts(S.m[e.id]);});return t;}
+function rank(t){return t>=450?'Lead Bioengineer':t>=350?'Senior Bioengineer':t>=200?'Bioengineer':'Bioengineer in Training';}
+function unlocked(i){if(i<=1)return true;if(i>ENVS.length)return done(S.m[ENVS[ENVS.length-1].id])||ENVS.every(function(e){return done(S.m[e.id]);});return done(S.m[ENVS[i-2].id]);}
+function complete(d){return CATS.every(function(c){return d[c.id];});}
+
+/* ---------- seeded random for stable drawings ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var PR=(function(){var R=rng(7),a=[];for(var i=0;i<400;i++)a.push(R());return a;})();
+function P(i){return PR[i%400];}
+
+/* ---------- environments ---------- */
+function lg(y0,y1,stops){var gr=g.createLinearGradient(0,y0,0,y1);stops.forEach(function(s){gr.addColorStop(s[0],s[1]);});return gr;}
+function bubbles(n,t,col,sp,sz,x0,x1){g.fillStyle=col;g.strokeStyle=col;for(var i=0;i<n;i++){var x=x0+P(i)*(x1-x0)+Math.sin(t*1.3+i)*6,y=H-((t*sp*(0.6+P(i+50))+P(i+100)*H)%(H+40)),r=sz*(0.5+P(i+150));g.globalAlpha=.55;g.beginPath();g.arc(x,y,r,0,7);g.stroke();}g.globalAlpha=1;}
+function bgHot(t){g.fillStyle=lg(0,H,[[0,'#7fd7e0'],[.45,'#2aa7b8'],[1,'#0d6577']]);g.fillRect(0,0,W,H);
+ // colored microbial mats at the edges
+ [['#f59e0b',0],['#ea580c',30],['#b45309',58]].forEach(function(c,i){g.fillStyle=c[0];g.globalAlpha=.85;g.beginPath();g.moveTo(0,H);for(var x=0;x<=W;x+=20){g.lineTo(x,H-70+c[1]-22*Math.sin(x/90+i)-(x<160||x>W-160?120-Math.min(x,W-x)*.6:0));}g.lineTo(W,H);g.fill();});g.globalAlpha=1;
+ bubbles(34,t,'#e0fbff',60,7,40,W-40);
+ for(var i=0;i<6;i++){var x=(P(i+200)*W+t*14)%W,a=.15+.1*Math.sin(t+i);g.fillStyle='rgba(255,255,255,'+a+')';g.beginPath();g.ellipse(x,26+Math.sin(t*.7+i)*8,120,22,0,0,7);g.fill();}
+ tagT('80 °C · pH 3 · sulfur','#7c2d12');}
+function bgVent(t,tint){g.fillStyle=lg(0,H,[[0,tint||'#0a1a33'],[1,'#02060d']]);g.fillRect(0,0,W,H);
+ g.fillStyle='#1f1a17';g.beginPath();g.moveTo(40,H);g.lineTo(80,H-250);g.lineTo(105,H-300);g.lineTo(150,H-300);g.lineTo(170,H-240);g.lineTo(215,H);g.fill();
+ g.fillStyle='#3b2f28';for(var k=0;k<5;k++){g.beginPath();g.ellipse(95+k*14,H-60-k*45,26,10,0,0,7);g.fill();}
+ for(var i=0;i<40;i++){var life=((t*.35+P(i))%1),x=128+Math.sin(i*2.1+t)*life*90+life*life*140,y=H-300-life*(H-260),r=10+life*46;g.fillStyle='rgba(20,18,18,'+(0.75*(1-life))+')';g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ g.fillStyle='rgba(255,140,60,.18)';g.beginPath();g.ellipse(128,H-305,30,12,0,0,7);g.fill();
+ // tube worms
+ for(var j=0;j<6;j++){var x=W-180+j*24,hh=70+P(j+300)*50;g.fillStyle='#e7e5e4';g.fillRect(x,H-hh,9,hh);g.fillStyle='#dc2626';g.beginPath();g.ellipse(x+4.5,H-hh-6,9,11,Math.sin(t+j)*.2,0,7);g.fill();}
+ g.fillStyle='#1c1917';g.fillRect(0,H-18,W,18);
+ for(var m=0;m<30;m++){g.fillStyle='rgba(180,200,255,'+(.25+.2*Math.sin(t*2+m))+')';g.fillRect((P(m+40)*W+t*8)%W,(P(m+80)*H+t*5)%H,2,2);}
+ tagT('2,500 m deep · total darkness · 80 °C','#e2e8f0','#0f172a');}
+function bgSalt(t){g.fillStyle=lg(0,H,[[0,'#fde2e4'],[.35,'#f5a3b8'],[1,'#c2557a']]);g.fillRect(0,0,W,H);
+ g.save();g.globalAlpha=.25;g.fillStyle='#fff7d6';for(var i=0;i<7;i++){g.beginPath();g.moveTo(W*.78,-20);g.lineTo(W*.78+Math.cos(1.6+i*.25+Math.sin(t*.3)*.03)*1400,Math.sin(1.6+i*.25)*1400);g.lineTo(W*.78+Math.cos(1.68+i*.25)*1400,Math.sin(1.68+i*.25)*1400);g.fill();}g.restore();
+ g.fillStyle='#fff3b0';g.beginPath();g.arc(W*.86,40,34,0,7);g.fill();
+ for(var c=0;c<70;c++){var x=P(c)*W,s=6+P(c+70)*16,y=H-8-P(c+140)*60;g.fillStyle='rgba(255,255,255,.9)';g.save();g.translate(x,y);g.rotate(P(c+210)*.8);g.fillRect(-s/2,-s/2,s,s);g.strokeStyle='#e9d5dc';g.strokeRect(-s/2,-s/2,s,s);g.restore();}
+ for(var k=0;k<26;k++){var a=Math.max(0,Math.sin(t*2.2+k*1.7));g.fillStyle='rgba(255,255,255,'+a+')';g.beginPath();g.arc(P(k+260)*W,P(k+290)*H*.8,2.5,0,7);g.fill();}
+ tagT('27% salt · strong sun and UV · 25-40 °C','#831843');}
+function bgIce(t){g.fillStyle=lg(0,H,[[0,'#f8fdff'],[1,'#bfe3f2']]);g.fillRect(0,0,W,H);
+ g.strokeStyle='rgba(120,170,200,.35)';g.lineWidth=1.2;for(var i=0;i<18;i++){g.beginPath();var x=P(i)*W,y=P(i+30)*H;g.moveTo(x,y);g.lineTo(x+60*(P(i+60)-.5),y+90*(P(i+90)-.5));g.lineTo(x+120*(P(i+120)-.5),y+40);g.stroke();}
+ // brine channel around the cell
+ g.fillStyle='rgba(56,132,186,.55)';g.beginPath();for(var a=0;a<=64;a++){var th=a/64*6.283,r=255+18*Math.sin(th*3+1)+10*Math.sin(th*7);g.lineTo(W/2+Math.cos(th)*r*1.25,330+Math.sin(th)*r*.82);}g.fill();
+ [[90,90,150,40],[820,520,140,50],[860,120,90,40],[120,540,110,30]].forEach(function(b){g.beginPath();g.ellipse(b[0],b[1],b[2]*.5,b[3]*.5,.4,0,7);g.fill();});
+ g.fillStyle='rgba(255,255,255,.18)';for(var j=0;j<5;j++){g.beginPath();g.moveTo(160+j*170,0);g.lineTo(220+j*170,0);g.lineTo(140+j*170+Math.sin(t*.4+j)*10,H);g.lineTo(100+j*170,H);g.fill();}
+ tagT('−2 to −10 °C · salty brine channels · dim light','#0c4a6e');}
+function bgEuIce(t){g.fillStyle=lg(0,H,[[0,'#123a5c'],[1,'#030b16']]);g.fillRect(0,0,W,H);
+ g.fillStyle='#dbeafe';g.beginPath();g.moveTo(0,0);for(var x=0;x<=W;x+=24)g.lineTo(x,60+22*Math.sin(x/70)+14*P(x));g.lineTo(W,0);g.fill();
+ g.fillStyle='#93c5fd';for(var i=0;i<12;i++){g.beginPath();var x0=P(i+5)*W;g.moveTo(x0-12,70);g.lineTo(x0,105+P(i+9)*40);g.lineTo(x0+12,70);g.fill();}
+ for(var m=0;m<40;m++){g.fillStyle='rgba(180,210,255,'+(.2+.15*Math.sin(t*2+m))+')';g.fillRect((P(m+40)*W+t*6)%W,(P(m+80)*H+t*3)%H,2,2);}
+ tagT('Under 20 km of ice · near 0 °C · dark · salty','#e0f2fe','#0c1a2a');}
+function bgSpace(t){g.fillStyle='#030712';g.fillRect(0,0,W,H);for(var i=0;i<120;i++){g.fillStyle='rgba(255,255,255,'+(.3+.5*P(i+11))+')';g.fillRect(P(i)*W,P(i+120)*H,1.6,1.6);}
+ var gr=g.createRadialGradient(W*.88,H*.2,10,W*.88,H*.2,260);gr.addColorStop(0,'#f5d0a9');gr.addColorStop(1,'#9a6b45');g.fillStyle=gr;g.beginPath();g.arc(W*.95,H*.15,250,0,7);g.fill();
+ g.strokeStyle='rgba(120,70,40,.5)';g.lineWidth=14;for(var b=0;b<5;b++){g.beginPath();g.arc(W*.95,H*.15,250,1.6+b*.12,2.6+b*.12);g.stroke();}
+ var ex=W*.42,ey=H*.52,er=200,gr2=g.createRadialGradient(ex-60,ey-60,20,ex,ey,er);gr2.addColorStop(0,'#fbf6ee');gr2.addColorStop(1,'#bfa98c');g.fillStyle=gr2;g.beginPath();g.arc(ex,ey,er,0,7);g.fill();
+ g.save();g.beginPath();g.arc(ex,ey,er,0,7);g.clip();g.strokeStyle='rgba(150,75,40,.7)';g.lineWidth=2.5;for(var c=0;c<14;c++){g.beginPath();var y=ey-er+P(c+400)*er*2;g.moveTo(ex-er,y);g.bezierCurveTo(ex-er/2,y+60*(P(c+3)-.5),ex+er/2,y+80*(P(c+7)-.5),ex+er,y+40*(P(c+9)-.5));g.stroke();}g.restore();
+ tagT('Europa: an icy moon of Jupiter. Pick a habitat to dive in.','#e2e8f0','#0f172a');}
+function tagT(s,col,bgc){g.font='700 19px Segoe UI,Arial';var w=g.measureText(s).width+24;g.fillStyle=bgc||'rgba(255,255,255,.8)';g.globalAlpha=.85;rr(14,14,w,34,9);g.fill();g.globalAlpha=1;g.fillStyle=col;g.fillText(s,26,38);}
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function drawEnv(e,h,t){if(!e){bgStart(t);return;}if(e.id==='hot')bgHot(t);else if(e.id==='vent')bgVent(t);else if(e.id==='salt')bgSalt(t);else if(e.id==='ice')bgIce(t);else if(h==='ice')bgEuIce(t);else if(h==='vent'){bgVent(t,'#16263d');}else bgSpace(t);}
+function bgStart(t){var fns=[bgHot,bgVent,bgSalt,bgIce],names=['Acid hot spring','Deep-sea vent','Salt lake','Antarctic sea ice'];
+ g.fillStyle='#0b2530';g.fillRect(0,0,W,H);
+ for(var i=0;i<4;i++){var x=(i%2)*W/2,y=Math.floor(i/2)*H/2;g.save();g.beginPath();g.rect(x+6,y+6,W/2-12,H/2-12);g.clip();g.translate(x+6,y+6);g.scale((W/2-12)/W,(H/2-12)/H);fns[i](t);g.restore();
+  g.font='800 26px Segoe UI,Arial';g.fillStyle='rgba(0,0,0,.55)';rr(x+20,y+H/2-62,g.measureText(names[i]).width+28,42,10);g.fill();g.fillStyle='#fff';g.fillText(names[i],x+34,y+H/2-32);}
+ g.fillStyle='rgba(11,37,48,.86)';rr(W/2-230,H/2-38,460,76,16);g.fill();g.fillStyle='#ffd166';g.font='800 30px Segoe UI,Arial';g.textAlign='center';g.fillText('+ Mission 5: Europa',W/2,H/2+11);g.textAlign='left';}
+
+/* ---------- the cell ---------- */
+function shapeR(d,th){if(d.body==='euk')return 150*(1+.045*Math.sin(3*th+.5)+.03*Math.sin(5*th+1.3));var a=212,b=112,c=Math.abs(Math.cos(th))/a,s=Math.abs(Math.sin(th))/b;return Math.pow(Math.pow(c,4)+Math.pow(s,4),-.25);}
+function trace(cx,cy,f){g.beginPath();for(var i=0;i<=160;i++){var th=i/160*6.2832,r=f(th);if(i)g.lineTo(cx+Math.cos(th)*r,cy+Math.sin(th)*r);else g.moveTo(cx+Math.cos(th)*r,cy+Math.sin(th)*r);}g.closePath();}
+var LBL=[];
+function lab(x,y,s){LBL.push({x:x,y:y,s:s});}
+function drawCell(d,cx,cy,st,t,withLabels){
+ st=st||{};var k=st.k||1,wob=st.wob||0,cr=st.crinkle||0,grey=st.grey||0;
+ if(!d.body){g.save();g.setLineDash([12,10]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;g.beginPath();g.arc(cx,cy,140,0,7);g.stroke();g.restore();
+  g.fillStyle='rgba(0,0,0,.45)';rr(cx-150,cy-22,300,44,12);g.fill();g.fillStyle='#fff';g.font='700 20px Segoe UI,Arial';g.textAlign='center';g.fillText('Choose a body plan to start',cx,cy+7);g.textAlign='left';return;}
+ var R0=function(th){return shapeR(d,th)*k*(1+wob*.07*Math.sin(7*th+6*t)+cr*.08*Math.sin(23*th)+.012*Math.sin(2*th+t*1.5));};
+ var gap=d.mem==='str'?7:d.mem==='kink'?12:d.mem==='arc'?0:9,euk=d.body==='euk',ax=euk?150:212,by=euk?150:112;
+ function IN(u,v){return [cx+u*ax*.7*k,cy+v*by*.66*k];}
+ var R=rng(euk?11:23);
+ // coat
+ if(d.prot==='coat'){g.save();g.setLineDash([16,8]);g.strokeStyle='#64748b';g.lineWidth=12;trace(cx,cy,function(th){return R0(th)+(d.wat==='wall'?30:16);});g.stroke();g.restore();if(withLabels)lab(cx+Math.cos(-2.4)*(R0(-2.4)+24),cy+Math.sin(-2.4)*(R0(-2.4)+24),'Dormant coat');}
+ // wall
+ if(d.wat==='wall'){g.fillStyle='#a3895a';trace(cx,cy,function(th){return R0(th)+16;});g.fill();g.strokeStyle='#6b5530';g.lineWidth=2;g.stroke();if(withLabels)lab(cx+Math.cos(2.5)*(R0(2.5)+10),cy+Math.sin(2.5)*(R0(2.5)+10),'Cell wall');}
+ // cytoplasm
+ g.fillStyle=d.prot==='pig'?'#fbbf77':(euk?'#e7f4e4':'#dff1f7');trace(cx,cy,R0);g.fill();
+ g.save();trace(cx,cy,R0);g.clip();
+ if(d.wat==='sol'){g.fillStyle='rgba(180,83,9,.6)';for(var i=0;i<220;i++){var p=IN(R()*2-1,R()*2-1);g.fillRect(p[0],p[1],2.4,2.4);}if(withLabels){var q=IN(-.6,.55);lab(q[0],q[1],'Extra solutes');}}
+ if(d.prot==='pig'){g.fillStyle='#dc2626';for(var i2=0;i2<30;i2++){var p2=IN(R()*2-1,R()*2-1);g.beginPath();g.arc(p2[0],p2[1],3,0,7);g.fill();}if(withLabels){var q2=IN(.7,-.6);lab(q2[0],q2[1],'Pigments');}}
+ // genetic material
+ if(euk){var n=IN(-.12,-.05);g.fillStyle='#c4b5fd';g.strokeStyle='#6d28d9';g.lineWidth=3;g.beginPath();g.arc(n[0],n[1],46*k,0,7);g.fill();g.stroke();g.lineWidth=1.2;g.beginPath();g.arc(n[0],n[1],41*k,0,7);g.stroke();g.fillStyle='#5b21b6';g.beginPath();g.arc(n[0]+10*k,n[1]-6*k,11*k,0,7);g.fill();
+  g.strokeStyle='rgba(109,40,217,.45)';g.lineWidth=2;for(var e=0;e<3;e++){g.beginPath();g.arc(n[0],n[1],(58+e*9)*k,2.2+e*.2,3.9+e*.15);g.stroke();}if(withLabels)lab(n[0],n[1]-46*k,'Nucleus');}
+ else{var c0=IN(0,0);g.strokeStyle='#7c3aed';g.lineWidth=2.6;g.beginPath();var x=c0[0],y=c0[1];g.moveTo(x,y);for(var s=0;s<60;s++){x+=(R()-.5)*26*k;y+=(R()-.5)*20*k;x=Math.max(c0[0]-60*k,Math.min(c0[0]+60*k,x));y=Math.max(c0[1]-30*k,Math.min(c0[1]+30*k,y));g.lineTo(x,y);}g.stroke();if(withLabels)lab(c0[0]+20,c0[1]-10,'DNA (no nucleus)');}
+ g.fillStyle='rgba(30,41,59,.55)';for(var r=0;r<50;r++){var pr=IN(R()*2-1,R()*2-1);g.beginPath();g.arc(pr[0],pr[1],1.8,0,7);g.fill();}
+ // energy
+ if(d.nrg==='photo'){if(euk){[[.5,-.4,.3],[.38,.5,-.5],[-.58,.48,.9]].forEach(function(c,i){var p=IN(c[0],c[1]);g.save();g.translate(p[0],p[1]);g.rotate(c[2]);g.scale(k,k);g.fillStyle='#4ade80';g.strokeStyle='#166534';g.lineWidth=2.5;g.beginPath();g.ellipse(0,0,34,18,0,0,7);g.fill();g.stroke();g.fillStyle='#15803d';for(var j=-2;j<=2;j++)for(var z=0;z<3;z++)g.fillRect(j*11-4,-7+z*5,8,3);g.restore();if(withLabels&&i===0)lab(p[0],p[1]-18,'Chloroplast');});}
+  else{g.strokeStyle='#16a34a';g.lineWidth=3;[.84,.76].forEach(function(f){for(var a=0;a<6;a++){g.beginPath();for(var q=0;q<=20;q++){var th=a*1.047+.15+q/20*.75,rr2=shapeR(d,th)*k*f;if(q)g.lineTo(cx+Math.cos(th)*rr2,cy+Math.sin(th)*rr2);else g.moveTo(cx+Math.cos(th)*rr2,cy+Math.sin(th)*rr2);}g.stroke();}});if(withLabels)lab(cx+Math.cos(-.5)*shapeR(d,-.5)*.8,cy+Math.sin(-.5)*shapeR(d,-.5)*.8,'Light-capturing membranes');}}
+ if(d.nrg==='aer'){if(euk){[[.55,.08,.4],[-.52,-.5,-.3],[.05,.66,0]].forEach(function(c,i){var p=IN(c[0],c[1]);g.save();g.translate(p[0],p[1]);g.rotate(c[2]);g.scale(k,k);g.fillStyle='#fb923c';g.strokeStyle='#9a3412';g.lineWidth=2.5;g.beginPath();g.ellipse(0,0,28,14,0,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-20,0);for(var j=0;j<8;j++)g.lineTo(-20+j*5.5,j%2?-8:8);g.stroke();g.restore();if(withLabels&&i===0)lab(p[0],p[1]-14,'Mitochondrion');});}
+  else{g.fillStyle='#dc2626';for(var a2=0;a2<30;a2++){var th2=a2/30*6.283,r3=R0(th2)-gap-7;g.beginPath();g.arc(cx+Math.cos(th2)*r3,cy+Math.sin(th2)*r3,3.5,0,7);g.fill();}if(withLabels)lab(cx+Math.cos(.6)*(R0(.6)-20),cy+Math.sin(.6)*(R0(.6)-20),'Respiration proteins in membrane');}}
+ if(d.nrg==='chemo'){[[.5,-.3],[.6,.35],[-.55,.45],[-.6,-.4],[.15,.6],[.3,-.65],[-.2,.7]].forEach(function(c,i){var p=IN(c[0],c[1]);g.fillStyle='rgba(250,204,21,.35)';g.beginPath();g.arc(p[0],p[1],15*k,0,7);g.fill();g.fillStyle='#facc15';g.strokeStyle='#a16207';g.lineWidth=2;g.beginPath();g.arc(p[0],p[1],8.5*k,0,7);g.fill();g.stroke();if(withLabels&&i===0)lab(p[0],p[1]-10,'Sulfur granules');});}
+ if(d.nrg==='ferm'){g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2;for(var b=0;b<10;b++){var u=P(b+333)*1.6-.8,v=((P(b+366)*2+t*.25)%2)-1,p3=IN(u,-v);g.beginPath();g.arc(p3[0],p3[1],5,0,7);g.stroke();}if(withLabels){var q3=IN(.55,.5);lab(q3[0],q3[1],'CO₂ bubbles (fermentation)');}}
+ if(d.wat==='cv'){var pc=euk?IN(.1,-.62):IN(.68,0),pu=1+.18*Math.sin(t*3);g.fillStyle='#60a5fa';g.strokeStyle='#1d4ed8';g.lineWidth=2;for(var a3=0;a3<7;a3++){var th3=a3/7*6.283;g.beginPath();g.ellipse(pc[0]+Math.cos(th3)*20*k,pc[1]+Math.sin(th3)*20*k,13*k*pu,4.5*k,th3,0,7);g.fill();}g.beginPath();g.arc(pc[0],pc[1],12*k*pu,0,7);g.fill();g.stroke();if(withLabels)lab(pc[0],pc[1]-24,'Contractile vacuole');}
+ if(d.prot==='heat'){g.strokeStyle='#ea580c';g.lineWidth=2.4;for(var hz=0;hz<11;hz++){var ph=IN(R()*1.7-.85,R()*1.7-.85);g.beginPath();g.moveTo(ph[0]-9,ph[1]);for(var z2=1;z2<=6;z2++){var un=st.unravel||0;g.lineTo(ph[0]-9+z2*3,ph[1]+(z2%2?-5:5)*(1-un));}g.stroke();}if(withLabels){var q4=IN(-.7,-.2);lab(q4[0],q4[1],'Heat-stable proteins');}}
+ g.restore();
+ // membrane
+ var mc=grey>.5?'#57534e':null;
+ if(d.mem==='arc'){g.strokeStyle=mc||'#0f766e';g.lineWidth=8;trace(cx,cy,function(th){return R0(th)-3;});g.stroke();g.fillStyle='#14b8a6';for(var a4=0;a4<120;a4++){var th4=a4/120*6.283,rr4=R0(th4);g.fillRect(cx+Math.cos(th4)*(rr4+2)-1.5,cy+Math.sin(th4)*(rr4+2)-1.5,3,3);g.fillRect(cx+Math.cos(th4)*(rr4-8)-1.5,cy+Math.sin(th4)*(rr4-8)-1.5,3,3);}}
+ else{var col=mc||(d.mem==='str'?'#3b0764':d.mem==='kink'?'#a78bfa':d.mem==='mix'?'#7c3aed':'#64748b'),wv=d.mem==='kink'?2.5:0;g.strokeStyle=col;g.lineWidth=d.mem==='str'?3.5:2.6;
+  trace(cx,cy,function(th){return R0(th)+wv*Math.sin(44*th);});g.stroke();trace(cx,cy,function(th){return R0(th)-gap+wv*Math.sin(44*th+1);});g.stroke();
+  if(d.mem){g.fillStyle=col;for(var a5=0;a5<130;a5++){var th5=a5/130*6.283,rr5=R0(th5);g.beginPath();g.arc(cx+Math.cos(th5)*rr5,cy+Math.sin(th5)*rr5,2.4,0,7);g.fill();g.beginPath();g.arc(cx+Math.cos(th5)*(rr5-gap),cy+Math.sin(th5)*(rr5-gap),2.4,0,7);g.fill();}}}
+ if(withLabels&&d.mem)lab(cx+Math.cos(-.9)*R0(-.9),cy+Math.sin(-.9)*R0(-.9),{mix:'Membrane: standard mix',str:'Membrane: straight tails',kink:'Membrane: kinked tails',arc:'Membrane: single layer'}[d.mem]);
+ if(d.prot==='anti'){for(var ai=0;ai<14;ai++){var th6=ai/14*6.283+.2,rr6=R0(th6)+(d.wat==='wall'?26:12),x6=cx+Math.cos(th6)*rr6,y6=cy+Math.sin(th6)*rr6;g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();for(var hx=0;hx<=6;hx++){var a6=hx/6*6.283;g.lineTo(x6+Math.cos(a6)*6,y6+Math.sin(a6)*6);}g.stroke();g.fillStyle='#0369a1';g.beginPath();g.arc(cx+Math.cos(th6)*(rr6-8),cy+Math.sin(th6)*(rr6-8),2.6,0,7);g.fill();}if(withLabels)lab(cx+Math.cos(1.55)*(R0(1.55)+14),cy+Math.sin(1.55)*(R0(1.55)+14),'Antifreeze proteins on ice crystals');}
+ if(grey>0){g.save();g.globalAlpha=grey*.6;g.fillStyle='#57534e';trace(cx,cy,R0);g.fill();g.restore();}
+}
+function drawLabels(){g.font='700 15px Segoe UI,Arial';var L=LBL.slice().sort(function(a,b){return a.y-b.y;}),left=[],right=[];L.forEach(function(l){(l.x<W/2?left:right).push(l);});
+ [[left,18,'l'],[right,W-18,'r']].forEach(function(side){var arr=side[0],ys=[];arr.forEach(function(l,i){var y=Math.max(70,Math.min(H-40,l.y));if(i&&y<ys[i-1]+30)y=ys[i-1]+30;ys.push(y);});
+  arr.forEach(function(l,i){var w=g.measureText(l.s).width+16,x=side[2]==='l'?side[1]:side[1]-w,y=ys[i];g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2;g.beginPath();g.moveTo(side[2]==='l'?x+w:x,y);g.lineTo(l.x,l.y);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(l.x,l.y,4,0,7);g.fill();g.fillStyle='rgba(15,23,42,.85)';rr(x,y-13,w,26,7);g.fill();g.fillStyle='#fff';g.fillText(l.s,x+8,y+5);});});}
+
+/* ---------- launch animation ---------- */
+var ANIM=null;// {t0, res, env, hab, kind}
+function deathKind(e,h,res){var f=res.cats.filter(function(c){return c.s===0;})[0];if(!f)return 'divide';
+ if(f.cat==='body')return 'burst';if(f.cat==='mem')return envCold(e,h)?'freeze':'leak';if(f.cat==='nrg')return 'starve';
+ if(f.cat==='wat')return envHyper(e,h)?'shrivel':'burst';return 'denature';}
+function animState(a,now){var t=(now-a.t0)/1000,T=t-3.1,k=a.kind,st={k:1};if(T<0)return {st:st,T:T,t:t};var u=Math.min(1,T/2.2);
+ if(k==='shrivel'){st.k=1-.32*u;st.crinkle=u;}else if(k==='burst'){st.k=1+.22*Math.min(1,u*1.6);}else if(k==='leak'){st.wob=u;st.grey=u*.5;}else if(k==='freeze'){st.grey=u*.6;}else if(k==='starve'){st.grey=u*.85;st.k=1-.08*u;}else if(k==='denature'){st.grey=u*.75;st.unravel=u;}
+ return {st:st,T:T,t:t,u:u};}
+function drawAnim(e,h,d,now,tt){var a=ANIM,A=animState(a,now),k=a.kind;
+ if(A.T>0&&k==='divide'){var u=Math.min(1,A.T/2.4),sp=u<.45?0:(u-.45)/.55,off=shapeR(d,0)*.7+8+sp*90;
+  if(u<.45){drawCell(d,W/2,330,{k:1},tt,false);g.save();g.strokeStyle='#f472b6';g.lineWidth=5;g.globalAlpha=u/.45;g.beginPath();g.moveTo(W/2,330-120);g.lineTo(W/2,330+120);g.stroke();g.restore();}
+  else{drawCell(d,W/2-off,330,{k:.68},tt,false);drawCell(d,W/2+off,330,{k:.68},tt,false);}}
+ else if(!(k==='burst'&&A.T>1.4)){drawCell(d,W/2,330,A.st,tt,false);}
+ if(A.T>0){var u2=Math.min(1,A.T/2.2);
+  if(k==='shrivel'||k==='leak'){g.fillStyle=k==='shrivel'?'#3b82f6':'#fde047';for(var i=0;i<40;i++){var th=P(i)*6.283,r=shapeR(d,th)*(0.8+u2*(0.6+P(i+40)*1.2));g.beginPath();g.arc(W/2+Math.cos(th)*r,330+Math.sin(th)*r,k==='shrivel'?5:3.5,0,7);g.fill();}}
+  if(k==='burst'&&A.T>1.4){var v=Math.min(1,(A.T-1.4)/1.2);g.strokeStyle='#7c3aed';g.lineWidth=4;for(var j=0;j<16;j++){var th2=j/16*6.283,r2=shapeR(d,th2)*1.2*(1+v*.9);g.beginPath();g.arc(W/2+Math.cos(th2)*r2,330+Math.sin(th2)*r2,22,th2-.6,th2+.6);g.stroke();}}
+  if(k==='freeze'){g.strokeStyle='rgba(255,255,255,'+(.9*u2)+')';g.lineWidth=3;for(var f=0;f<26;f++){var th3=P(f+90)*6.283,r3=shapeR(d,th3)*(.3+P(f+120)*.8),x=W/2+Math.cos(th3)*r3,y=330+Math.sin(th3)*r3;for(var s=0;s<3;s++){var a2=s*1.047;g.beginPath();g.moveTo(x-Math.cos(a2)*12,y-Math.sin(a2)*12);g.lineTo(x+Math.cos(a2)*12,y+Math.sin(a2)*12);g.stroke();}}}
+ }
+ // stress-test checklist
+ var t=A.t;g.fillStyle='rgba(15,23,42,.86)';rr(W-330,62,312,214,12);g.fill();g.font='800 19px Segoe UI,Arial';g.fillStyle='#ffd166';g.fillText('STRESS TEST',W-312,92);
+ a.res.cats.forEach(function(c,i){if(t<.45+i*.5)return;var nm=CATS[i].name,s=c.s,sym=s===3?'✔ thrives':s===2?'✔ OK':s===1?'~ struggles':'✖ FATAL';g.font='600 17px Segoe UI,Arial';g.fillStyle='#e2e8f0';g.fillText(nm,W-312,124+i*30);g.fillStyle=s===3?'#4ade80':s===2?'#a3e635':s===1?'#fbbf24':'#f87171';g.font='800 17px Segoe UI,Arial';g.fillText(sym,W-140,124+i*30);});
+ if(A.T>1.6){var ok=k==='divide',msg=ok?'SURVIVED: '+a.res.pct+'% fitness. It grew and divided!':'DID NOT SURVIVE';g.font='800 34px Segoe UI,Arial';var w=g.measureText(msg).width+40;g.fillStyle=ok?'rgba(21,128,61,.92)':'rgba(185,28,28,.92)';rr(W/2-w/2,H-84,w,58,14);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(msg,W/2,H-44);g.textAlign='left';}
+}
+
+/* ---------- main loop ---------- */
+function curEnv(){return S.tab>=1&&S.tab<=ENVS.length?ENVS[S.tab-1]:null;}
+function frame(now){var tt=now/1000,e=curEnv();LBL=[];
+ if(S.tab===TABS.length-1){drawGallery(tt);requestAnimationFrame(frame);return;}
+ var m=e?S.m[e.id]:null,h=m?m.hab:null;drawEnv(e,h,tt);
+ if(e&&!(e.open&&!h)){if(ANIM&&ANIM.env===e.id)drawAnim(e,h,ANIM.d,now,tt);else{drawCell(m.d,W/2,330,{k:1},tt,document.getElementById('lbls').checked);if(m.name){g.font='800 22px Segoe UI,Arial';g.textAlign='center';var w=g.measureText(m.name).width+30;g.fillStyle='rgba(15,23,42,.8)';rr(W/2-w/2,H-56,w,38,10);g.fill();g.fillStyle='#fff';g.fillText(m.name,W/2,H-29);g.textAlign='left';}drawLabels();}}
+ requestAnimationFrame(frame);}
+function drawGallery(tt){g.fillStyle='#0b2530';g.fillRect(0,0,W,H);var cw=W/3,ch=H/2;
+ ENVS.forEach(function(e,i){var m=S.m[e.id],x=(i%3)*cw,y=Math.floor(i/3)*ch;g.save();g.beginPath();g.rect(x+5,y+5,cw-10,ch-10);g.clip();g.translate(x+5,y+5);g.scale((cw-10)/W,(ch-10)/H);drawEnv(e,m.hab||(e.open?'ice':null),tt);var last=m.launches.filter(function(L){return !L.fatal;}).slice(-1)[0];if(last)drawCell(last.d,W/2,330,{k:1},tt,false);g.restore();
+  g.fillStyle='rgba(0,0,0,.6)';rr(x+14,y+ch-46,cw-28,34,8);g.fill();g.fillStyle='#fff';g.font='700 15px Segoe UI,Arial';g.fillText(e.tab+': '+(last?(m.name||'unnamed')+' · '+pts(m)+' pts':'not finished'),x+24,y+ch-24);});
+ var x0=2*cw,y0=ch;g.fillStyle='#123845';rr(x0+10,y0+10,cw-20,ch-20,12);g.fill();g.fillStyle='#ffd166';g.font='800 26px Segoe UI,Arial';g.fillText('Total: '+total()+' / 500',x0+30,y0+70);g.fillStyle='#fff';g.font='700 21px Segoe UI,Arial';g.fillText(rank(total()),x0+30,y0+108);}
+
+/* ---------- panel ---------- */
+var pane=document.getElementById('panel');
+function tabs(){var el=document.getElementById('tabs');el.innerHTML='';TABS.forEach(function(n,i){var b=document.createElement('button');b.textContent=n;var e=ENVS[i-1];b.className=i===S.tab?'on':(e&&done(S.m[e.id])?'done':(!unlocked(i)?'lock':''));b.onclick=function(){if(!unlocked(i)||ANIM)return;S.tab=i;save();render();};el.appendChild(b);});
+ document.getElementById('score').textContent='Score: '+total()+' / 500';}
+function render(){tabs();var e=curEnv();document.getElementById('vcap').textContent=e?'Drawn illustration, not to scale. Your cell updates as you choose.':'';
+ if(S.tab===0)return startPane();if(S.tab===TABS.length-1)return resultsPane();missionPane(e);}
+function startPane(){pane.innerHTML='<h2>Your job: design life for the harshest places on Earth (and beyond)</h2>'+
+ '<p class="big">Bioengineers have built a cell factory. You choose the parts. Then the cell gets dropped into its environment for a stress test.</p>'+
+ '<h3>How it works</h3><ol><li>Read the <b>environment data</b> for the mission.</li><li>Pick one option in each of <b>5 categories</b>: body plan, membrane, energy, water balance, protection.</li><li>Name your organism and press <b>Launch</b>.</li><li>If any part fails, the cell dies. Read why, redesign, and launch again.</li></ol>'+
+ '<h3>Scoring</h3><p>Each mission is worth up to 100 points: your fitness % from the stress test, minus 10 for every launch before your best one. You must survive a mission to unlock the next one. Mission 5 (Europa) has no answer key: you defend your design on the handout.</p>'+
+ '<div class="tip">The options are in a different order for every student and every mission. Use the data, not the position of the button.</div>'+
+ '<div class="tip">Fill in your handout as you go: after each mission, copy your first launch result and your final design.</div>'+
+ '<button class="go" id="bStart">Start Mission 1</button>';
+ document.getElementById('bStart').onclick=function(){S.tab=1;save();render();};}
+function missionPane(e){var m=S.m[e.id],h='';
+ h+='<h2>'+e.title+'</h2><p class="place">'+e.place+'</p><h3>Environment data</h3><table>'+e.data.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>';}).join('')+'</table>';
+ if(e.open){h+='<h3>Choose a habitat</h3><div class="hab">'+Object.keys(e.habitats).map(function(k){return '<button class="alt'+(m.hab===k?' sel':'')+'" data-hab="'+k+'" style="'+(m.hab===k?'background:#0e7490;color:#fff;border-color:#0e7490':'')+'">'+e.habitats[k]+'</button>';}).join('')+'</div>';if(!m.hab){pane.innerHTML=h;wire(e);return;}}
+ h+='<h3>Design your cell</h3>';
+ CATS.forEach(function(c,i){var sel=m.d[c.id],o=sel?opt(c.id,sel):null;h+='<div class="cat"><div class="ch"><b>'+(i+1)+'. '+c.name+'</b><span class="unit">'+c.unit+'</span></div><div class="opts">'+S.order[e.id][c.id].map(function(oid){var oo=opt(c.id,oid);return '<button data-c="'+c.id+'" data-o="'+oid+'" class="'+(sel===oid?'sel':'')+'" title="'+oo.desc.replace(/"/g,'&quot;')+'">'+oo.label+'</button>';}).join('')+'</div><div class="desc">'+(o?o.desc:'Pick one. Hover over a button to read about it.')+'</div></div>';});
+ h+='<p style="margin-top:8px"><b>Organism name:</b> <input type="text" id="nm" maxlength="28" placeholder="Name your organism" value="'+(m.name||'').replace(/"/g,'&quot;')+'"></p>';
+ h+='<button class="go" id="bLaunch" '+(complete(m.d)&&!ANIM?'':'disabled')+'>'+(m.launches.length?'Launch again':'Launch')+' &#128640;</button>';
+ if(m.launches.length)h+=lastResult(e,m);
+ pane.innerHTML=h;wire(e);}
+function lastResult(e,m){var L=m.launches[m.launches.length-1],res=scoreDesign(e,L.d,L.hab),h='';
+ if(ANIM)return '<div class="res" style="background:#f1f5f9;border:1px solid #cbd5e1">Stress test running...</div>';
+ h+='<div id="resBox" class="res '+(res.fatal?'no':'ok')+'"><b class="big">Launch '+m.launches.length+': '+(res.fatal?'did not survive':'survived, '+res.pct+'% fitness')+'</b>';
+ res.cats.forEach(function(c,i){var lbl=c.s===3?'Thrives':c.s===2?'OK':c.s===1?'Struggles':'FATAL';h+='<div class="row"><span class="ic s'+c.s+'">'+lbl+'</span><span><b>'+CATS[i].name+':</b> '+c.t+'</span></div>';});
+ h+='</div>';
+ if(done(m)){h+='<p>Mission points: <span class="pts">'+pts(m)+'</span> / 100 '+(m.launches.length>1?'<span class="log">(best launch minus 10 per earlier launch)</span>':'')+'</p>';
+  h+='<div class="real"><b>Real-life match: <i>'+e.real.name+'</i></b><br>'+e.real.text+'</div>';
+  if(e.open)h+='<div class="tip">Now write your design report on the handout (Part C). Explain each choice with a piece of Europa data.</div>';
+  var nx=S.tab+1;if(nx<TABS.length)h+='<button class="go" id="bNext">'+(nx===TABS.length-1?'See my results':'Next mission')+' &rarr;</button>';
+  if(100-10*m.launches.length>pts(m))h+='<span class="log">You can still change your design and launch again to try for a higher score.</span>';}
+ else h+='<div class="tip">Change at least one choice that caused a problem, then launch again. Each extra launch costs 10 points.</div>';
+ h+='<h3>Launch log</h3><ol class="log">'+m.launches.map(function(L,i){var r=scoreDesign(e,L.d,L.hab);return '<li>'+(r.fatal?'Died: '+r.cats.filter(function(c){return !c.s;}).map(function(c){return CATS.filter(function(x){return x.id===c.cat;})[0].name.toLowerCase();}).join(', '):'Survived, '+r.pct+'%')+' &middot; '+CATS.map(function(c){return opt(c.id,L.d[c.id]).label;}).join(' / ')+'</li>';}).join('')+'</ol>';
+ return h;}
+function wire(e){var m=S.m[e.id];
+ pane.querySelectorAll('[data-hab]').forEach(function(b){b.onclick=function(){if(ANIM)return;m.hab=b.getAttribute('data-hab');save();render();};});
+ pane.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){if(ANIM)return;m.d[b.getAttribute('data-c')]=b.getAttribute('data-o');save();var y=pane.scrollTop;render();pane.scrollTop=y;};});
+ var nm=document.getElementById('nm');if(nm)nm.oninput=function(){m.name=nm.value;save();};
+ var bl=document.getElementById('bLaunch');if(bl)bl.onclick=function(){launch(e);};
+ var bn=document.getElementById('bNext');if(bn)bn.onclick=function(){S.tab++;save();render();};}
+function launch(e){var m=S.m[e.id];if(!complete(m.d)||ANIM)return;var d=JSON.parse(JSON.stringify(m.d)),res=scoreDesign(e,d,m.hab);
+ m.launches.push({d:d,hab:m.hab,pct:res.pct,fatal:res.fatal});save();
+ ANIM={t0:performance.now(),res:res,env:e.id,d:d,kind:deathKind(e,m.hab,res)};render();
+ setTimeout(function(){ANIM=null;render();var rb=document.getElementById('resBox');if(rb)rb.scrollIntoView({behavior:'smooth',block:'start'});},6200);}
+function resultsPane(){var h='<h2>Results</h2><table><tr><th>Mission</th><th>First launch</th><th>Launches</th><th>Points</th></tr>';
+ ENVS.forEach(function(e){var m=S.m[e.id],f=m.launches[0];h+='<tr><td>'+e.tab+'</td><td>'+(f?(f.fatal?'died':f.pct+'%'):'-')+'</td><td>'+m.launches.length+'</td><td><b>'+pts(m)+'</b></td></tr>';});
+ h+='<tr><th colspan="3">Total</th><th>'+total()+' / 500</th></tr></table><p class="pts" style="margin-top:10px">'+rank(total())+'</p>';
+ h+='<div class="tip">Copy your total onto the handout. Ranks: 450+ Lead Bioengineer &middot; 350+ Senior Bioengineer &middot; 200+ Bioengineer.</div>';
+ h+='<h3>Pattern check</h3><p>Look across your five designs. Which choices changed with temperature? Which changed with salt? Which changed with light? Answer on the handout (Part D).</p>';
+ h+='<button class="alt" id="bReset">Start over (erase my progress)</button><span class="log" id="rmsg"></span>';pane.innerHTML=h;
+ var armed=false;document.getElementById('bReset').onclick=function(){if(!armed){armed=true;document.getElementById('rmsg').textContent=' Click again to erase everything.';return;}S=fresh();save();render();};}
+document.getElementById('lbls').onchange=function(){};
+render();requestAnimationFrame(frame);
+// test hook: ?tab=N
+(function(){var q=new URLSearchParams(location.search);if(q.get('tab')){S.tab=+q.get('tab');render();}})();
+</script></body></html>

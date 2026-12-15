@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block 4.1 - Cancer Cell Case File</title>
+<style>
+:root{--ink:#111827;--dim:#4b5563;--line:#d1d5db;--bg:#f3f1ee;--card:#fff;--acc:#7a1f4b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:17px}
+header{background:#2b1220;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0;letter-spacing:.02em}header .sub{color:#e9c9d8;font-size:14px}
+#score{margin-left:auto;background:#ffd166;color:#111;font-weight:800;border-radius:999px;padding:5px 14px;font-size:15px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;background:#43203a}
+#tabs button{font:inherit;font-size:14px;font-weight:700;padding:6px 13px;border-radius:999px;border:none;background:#62304f;color:#f0dce6;cursor:pointer;margin:0}
+#tabs button.on{background:#ffd166;color:#111}#tabs button.done{background:#3f7a52;color:#fff}
+main{display:grid;grid-template-columns:minmax(560px,1.65fr) minmax(360px,1fr);gap:14px;padding:14px;max-width:1600px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#view{position:relative}
+#view canvas{width:100%;display:block;border-radius:8px}
+#lens{position:absolute;pointer-events:none;display:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+#vcap{font-size:14px;color:var(--dim);margin:6px 2px 0}
+h2{margin:0 0 6px;font-size:21px}
+h3{margin:12px 0 4px;font-size:17px}
+p{margin:0 0 8px;line-height:1.42}
+.steps{margin:4px 0 8px;padding-left:0;list-style:none}
+.steps li{padding:7px 10px;border-radius:8px;margin-bottom:5px;border:1px solid transparent;color:#9ca3af;line-height:1.35}
+.steps li.now{background:#fff8db;border-color:#e5c04a;color:var(--ink);font-weight:600}
+.steps li.done{color:var(--dim)}.steps li.done::before{content:"\2713  ";color:#2f7d47;font-weight:800}
+button{font:inherit;font-weight:700;font-size:16px;padding:9px 15px;border-radius:9px;border:2px solid var(--ink);background:#fff;cursor:pointer;margin:4px 6px 4px 0}
+button.go{background:var(--ink);color:#fff}button:disabled{opacity:.35;cursor:not-allowed}
+button.pick{min-width:110px}
+.fb{border-radius:9px;padding:8px 11px;margin:8px 0;line-height:1.4}
+.fb.ok{background:#e8f6ec;border:1px solid #6fbf86}.fb.no{background:#fdecec;border:1px solid #e39a9a}.fb.info{background:#eef3fb;border:1px solid #9bb6e0}
+.note{font-size:14px;color:var(--dim);margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:6px}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:center}th{background:#f1ecef}
+.q{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+.q b.n{color:var(--acc)}
+.lab{border:2px dashed #7a1f4b;border-radius:10px;padding:9px 12px;background:#fff7fb;margin:8px 0;line-height:1.45}
+.big{font-size:19px}
+input[type=number]{font:inherit;font-size:18px;width:110px;padding:6px 8px;border:2px solid var(--ink);border-radius:8px}
+.guide{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.guide div{text-align:center;font-size:12.5px;line-height:1.25}
+.guide canvas{width:100%;border-radius:8px;border:1px solid var(--line)}
+.badge{font-size:26px;font-weight:800;color:var(--acc);margin:6px 0}
+.tally{font-size:18px;font-weight:700;margin:6px 0}
+@media (max-width:1050px){main{grid-template-columns:1fr}.guide{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<header><h1>Cancer Cell Case File</h1><span class="sub">Block 4.1 &middot; The cell cycle &middot; 7/8 combined &middot; all images are drawn illustrations in the style of stained tissue</span><span id="score">Score: 0 / 50</span></header>
+<div id="tabs"></div>
+<main>
+<div class="card"><div id="view"><canvas id="cv" width="1100" height="640"></canvas><canvas id="lens" width="220" height="220"></canvas></div><div id="vcap"></div></div>
+<div class="card" id="panel"></div>
+</main>
+<script>
+// ======================= seeded random =======================
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var W=1100,H=640;
+// ======================= case data (fixed: every student gets the same numbers) =======================
+var SAMPLES={
+ A:{name:'Sample A',N:150,cols:15,rows:10,jit:.12,seed:11,div:{pro:1,meta:1,telo:1},kind:'normal',
+    clues:{layers:true,membrane:true,nuclei:true},
+    note:'<b>Lab note, Sample A.</b> TP53 gene test: normal. Patient history: routine skin check. No growths or cuts at this spot.'},
+ B:{name:'Sample B',N:160,cols:16,rows:10,jit:.15,seed:23,div:{pro:5,meta:4,ana:3,telo:2},kind:'wound',
+    clues:{layers:true,membrane:true,nuclei:true},
+    note:'<b>Lab note, Sample B.</b> TP53 gene test: normal. Patient history: sample taken from the edge of a cut that is healing (5 days old).'},
+ C:{name:'Sample C',N:140,seed:37,div:{pro:6,meta:5,ana:3,telo:3,abn:4},kind:'tumor',
+    clues:{layers:false,membrane:false,nuclei:false},
+    note:'<b>Lab note, Sample C.</b> TP53 gene test: <b>mutation found</b>. Patient history: a scaly skin growth that has gotten bigger over 6 months.'}
+};
+var PH={inter:'Interphase',pro:'Prophase',meta:'Metaphase',ana:'Anaphase',telo:'Telophase',abn:'Abnormal mitosis (3 poles)'};
+function trueCount(k){var d=SAMPLES[k].div,n=0;for(var p in d)n+=d[p];return n;}
+function trueMI(k){return trueCount(k)/SAMPLES[k].N*100;}
+
+// ======================= build cell fields =======================
+function buildField(k){
+  var s=SAMPLES[k],R=rng(s.seed),cells=[];
+  if(s.cols){var dx=W/s.cols,dy=H/s.rows;
+    for(var r=0;r<s.rows;r++)for(var c=0;c<s.cols;c++){var off=(r%2)?dx*.25:-dx*.25;
+      cells.push({x:(c+.5)*dx+off+(R()-.5)*2*s.jit*dx,y:(r+.5)*dy+(R()-.5)*2*s.jit*dy});}
+  } else { var minD=66;
+    while(cells.length<s.N){var ok=true,x=12+R()*(W-24),y=12+R()*(H-24);
+      for(var i=0;i<cells.length;i++){var e=cells[i];if((e.x-x)*(e.x-x)+(e.y-y)*(e.y-y)<minD*minD){ok=false;break;}}
+      if(ok)cells.push({x:x,y:y});else minD-=0.004;}
+  }
+  cells.forEach(function(c,i){c.i=i;c.phase='inter';c.ang=R()*Math.PI;c.seed=Math.floor(R()*1e9);
+    if(s.kind==='tumor'){c.r=12+R()*9;c.dark=.75+R()*.25;c.irr=.18+R()*.2;}
+    else{c.r=(s.kind==='wound'?10.5:10)+R()*1.6;c.dark=.45+R()*.12;c.irr=.04;}
+  });
+  // choose dividing cells away from the edges
+  var pool=cells.filter(function(c){return c.x>45&&c.x<W-45&&c.y>45&&c.y<H-45;});
+  for(var j=pool.length-1;j>0;j--){var q=Math.floor(R()*(j+1)),t=pool[j];pool[j]=pool[q];pool[q]=t;}
+  var pi=0;Object.keys(s.div).forEach(function(p){for(var n=0;n<s.div[p];n++){pool[pi++].phase=p;}});
+  return cells;
+}
+// Voronoi tissue background
+function tissue(cells,kind,seed){
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d'),im=g.createImageData(W,H),d=im.data,R=rng(seed+5);
+  var B=80,gw=Math.ceil(W/B),gh=Math.ceil(H/B),grid=[];for(var q=0;q<gw*gh;q++)grid.push([]);
+  cells.forEach(function(c){grid[Math.min(gh-1,Math.max(0,Math.floor(c.y/B)))*gw+Math.min(gw-1,Math.max(0,Math.floor(c.x/B)))].push(c);
+    var t=R();c.cyto=kind==='tumor'?[228-t*22,150-t*30,190-t*10]:[240-t*10,178-t*14,204-t*8];});
+  var lab=new Int16Array(W*H),dist=new Float32Array(W*H);
+  for(var y=0;y<H;y++){var gy=Math.floor(y/B);for(var x=0;x<W;x++){var gx=Math.floor(x/B),best=1e9,bi=0;
+    for(var yy=gy-1;yy<=gy+1;yy++)for(var xx=gx-1;xx<=gx+1;xx++){if(yy<0||xx<0||yy>=gh||xx>=gw)continue;var L=grid[yy*gw+xx];
+      for(var m=0;m<L.length;m++){var c=L[m],dd=(c.x-x)*(c.x-x)+(c.y-y)*(c.y-y);if(dd<best){best=dd;bi=c.i;}}}
+    lab[y*W+x]=bi;dist[y*W+x]=Math.sqrt(best);}}
+  for(var p=0;p<W*H;p++){var c=cells[lab[p]],x=p%W,y=(p/W)|0,col=c.cyto,n=(R()-.5)*16;
+    var edge=(x<W-1&&lab[p+1]!==lab[p])||(y<H-1&&lab[p+W]!==lab[p])||(x>0&&lab[p-1]!==lab[p])||(y>0&&lab[p-W]!==lab[p]);
+    var r=col[0]+n,gg=col[1]+n,b=col[2]+n*.6;
+    if(c.phase!=='inter'&&dist[p]<c.r*2.1){var f=1-dist[p]/(c.r*2.1);r+=(250-r)*f*.55;gg+=(225-gg)*f*.55;b+=(238-b)*f*.55;}
+    if(edge){r=r*.72;gg=gg*.62;b=b*.78;}
+    d[p*4]=r;d[p*4+1]=gg;d[p*4+2]=b;d[p*4+3]=255;}
+  g.putImageData(im,0,0);return {canvas:cv,lab:lab};
+}
+// ======================= drawing nuclei and mitotic figures =======================
+function blobPath(g,rx,ry,irr,R){g.beginPath();var h1=R()*6,h2=R()*6,h3=R()*6,a1=irr*(R()*.8+.2),a2=irr*R()*.7,a3=irr*R()*.5;
+  for(var i=0;i<=40;i++){var t=i/40*Math.PI*2,f=1+a1*Math.sin(2*t+h1)+a2*Math.sin(3*t+h2)+a3*Math.sin(5*t+h3);var x=Math.cos(t)*rx*f,y=Math.sin(t)*ry*f;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();}
+function chromBand(g,len,wid,R,col){for(var i=0;i<13;i++){var u=(i/12-.5)*len;g.fillStyle=col;g.beginPath();g.ellipse(u+(R()-.5)*2,(R()-.5)*wid*.6,wid*(.35+R()*.25),wid*(.55+R()*.3),R()*.6-.3,0,7);g.fill();}}
+function drawCell(g,c){
+  var R=rng(c.seed),r=c.r;g.save();g.translate(c.x,c.y);g.rotate(c.ang);
+  var dk='rgba(40,18,72,.92)';
+  if(c.phase==='inter'){
+    var lt=Math.round(150-c.dark*70);blobPath(g,r,r*.78,c.irr,R);
+    g.fillStyle='rgb('+(lt-20)+','+(lt-48)+','+(lt+40)+')';g.fill();g.lineWidth=1.6;g.strokeStyle='rgba(50,25,85,.9)';g.stroke();
+    for(var i=0;i<16;i++){var a=R()*7,q=R()*r*.75;g.fillStyle='rgba(45,22,80,'+(.35+c.dark*.4)+')';g.beginPath();g.arc(Math.cos(a)*q,Math.sin(a)*q*.75,.9+R()*1.3,0,7);g.fill();}
+    var nr=c.irr>.1?2.6+R()*1.8:1.4;g.fillStyle=c.irr>.1?'#6d1f5e':'#4a2a70';g.beginPath();g.arc((R()-.5)*r*.4,(R()-.5)*r*.3,nr,0,7);g.fill();
+  } else if(c.phase==='pro'){
+    g.beginPath();g.arc(0,0,r*1.12,0,7);g.fillStyle='rgba(150,110,185,.75)';g.fill();g.lineWidth=1;g.strokeStyle='rgba(60,30,90,.5)';g.stroke();
+    g.strokeStyle=dk;g.lineCap='round';g.lineWidth=2.8;
+    for(var j=0;j<9;j++){var a=R()*7,q=R()*r*.6,x=Math.cos(a)*q,y=Math.sin(a)*q,b=R()*7;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(b)*r*.5,y+Math.sin(b)*r*.5,x+Math.cos(b+1.5)*r*.55,y+Math.sin(b+1.5)*r*.55);g.stroke();}
+  } else if(c.phase==='meta'){
+    chromBand(g,r*2.5,r*.42,R,dk);
+  } else if(c.phase==='ana'){
+    g.save();g.translate(-r*.95,0);g.rotate(Math.PI/2);chromBand(g,r*2.1,r*.34,R,dk);g.restore();
+    g.save();g.translate(r*.95,0);g.rotate(Math.PI/2);chromBand(g,r*2.1,r*.34,R,dk);g.restore();
+  } else if(c.phase==='telo'){
+    g.strokeStyle='rgba(120,40,80,.75)';g.lineWidth=2.4;g.beginPath();g.moveTo(0,-r*1.7);g.quadraticCurveTo(r*.35,0,0,r*1.7);g.stroke();
+    [-1,1].forEach(function(sd){g.save();g.translate(sd*r*1.25,0);blobPath(g,r*.62,r*.85,.12,R);g.fillStyle='rgba(55,28,92,.95)';g.fill();g.restore();});
+  } else if(c.phase==='abn'){
+    for(var k=0;k<3;k++){g.save();g.rotate(k*2.094);g.translate(r*.85,0);g.rotate(Math.PI/2);chromBand(g,r*1.7,r*.38,R,dk);g.restore();}
+    g.fillStyle=dk;g.beginPath();g.arc(r*.1,-r*.1,r*.22,0,7);g.fill();
+  }
+  g.restore();
+}
+// ======================= low-power views =======================
+function lowPower(g,k,labels){
+  var R=rng(SAMPLES[k].seed+99),w=W,h=H;g.fillStyle='#fbf8f6';g.fillRect(0,0,w,h);
+  var top=function(x){return 95+Math.sin(x/90)*8;};
+  var thick=k==='B'?200:150;
+  var mem=function(x){return top(x)+thick+Math.sin(x/70+1)*22+Math.sin(x/23)*6;};
+  // dermis
+  g.fillStyle='#f2c9da';g.fillRect(0,0,w,h);
+  for(var i=0;i<140;i++){var y=R()*h,x=R()*w;g.strokeStyle='rgba(205,120,160,.55)';g.lineWidth=1.5+R()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+40,y-15,x+90,y+20,x+150,y+(R()-.5)*20);g.stroke();}
+  for(var i=0;i<60;i++){g.fillStyle='rgba(70,40,110,.8)';g.beginPath();g.ellipse(R()*w,R()*h,5,1.8,R()*3,0,7);g.fill();}
+  g.strokeStyle='#b0446a';g.lineWidth=3;g.fillStyle='#e9a3b2';g.beginPath();g.ellipse(820,560,48,26,.2,0,7);g.fill();g.stroke();
+  for(var i=0;i<9;i++){g.fillStyle='#c0392b';g.beginPath();g.ellipse(800+i*5,556+(i%3)*4,4,3,0,0,7);g.fill();}
+  // air above
+  g.fillStyle='#fbf8f6';g.beginPath();g.moveTo(0,0);for(var x=0;x<=w;x+=10)g.lineTo(x,top(x)-30);g.lineTo(w,0);g.closePath();g.fill();
+  // keratin layer
+  for(var L=0;L<6;L++){g.strokeStyle='rgba(225,120,160,.8)';g.lineWidth=3;g.beginPath();for(var x=0;x<=w;x+=10){var y=top(x)-28+L*5+Math.sin(x/37+L)*2;x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
+  if(k==='B'){g.fillStyle='rgba(120,40,30,.9)';g.beginPath();g.moveTo(80,top(80)-26);g.bezierCurveTo(160,20,330,25,420,top(420)-26);g.closePath();g.fill();
+    for(var i=0;i<60;i++){g.fillStyle='rgba(200,40,40,.8)';g.beginPath();g.arc(100+R()*300,top(250)-40+R()*22,2,0,7);g.fill();}}
+  // epidermis
+  var tumX0=520,tumX1=1000;
+  function inTumor(x){return k==='C'&&x>tumX0&&x<tumX1;}
+  for(var x=4;x<w;x+=8){var t0=top(x)-4,t1=mem(x);
+    if(inTumor(x))continue;
+    g.fillStyle='rgba(236,170,200,1)';g.fillRect(x-4,t0,8,t1-t0);}
+  for(var x=6;x<w;x+=11){if(inTumor(x))continue;var t0=top(x),t1=mem(x);
+    for(var y=t1-6;y>t0;y-=10){var f=(t1-y)/(t1-t0);if(R()<.15)continue;var rx=3.2+f*4,ry=3.4-f*2.2;
+      g.fillStyle='rgba('+Math.round(70+f*60)+','+Math.round(40+f*40)+','+Math.round(120+f*40)+',.9)';g.beginPath();g.ellipse(x+(R()-.5)*3,y,rx,Math.max(1,ry),0,0,7);g.fill();}
+    var bd=k==='B'?2:1;for(var b=0;b<bd;b++){g.fillStyle='rgba(55,28,100,.95)';g.beginPath();g.ellipse(x,t1-5-b*8,3.2,4.2,0,0,7);g.fill();}}
+  // basement membrane
+  g.strokeStyle='#8c1d4a';g.lineWidth=2.5;g.setLineDash([]);
+  g.beginPath();var on=false;for(var x=0;x<=w;x+=4){var gap=inTumor(x)&&((x>600&&x<690)||(x>780&&x<880));if(gap){on=false;continue;}var y=mem(x)+2;on?g.lineTo(x,y):g.moveTo(x,y);on=true;}g.stroke();
+  // tumor mass
+  if(k==='C'){
+    var TP=new Path2D();TP.moveTo(tumX0,top(tumX0)-6);TP.bezierCurveTo(600,30,700,60,760,45);TP.bezierCurveTo(840,30,900,70,tumX1,top(tumX1)-6);TP.lineTo(tumX1,mem(tumX1));TP.bezierCurveTo(960,330,930,380,880,370);TP.bezierCurveTo(850,430,800,450,760,410);TP.bezierCurveTo(720,460,650,440,640,380);TP.bezierCurveTo(590,390,560,340,tumX0,mem(tumX0));TP.closePath();
+    g.fillStyle='rgba(215,140,180,1)';g.fill(TP);
+    for(var i=0;i<1400;i++){var x=tumX0+R()*(tumX1-tumX0),y=30+R()*440;if(!g.isPointInPath(TP,x,y))continue;var r=3+R()*5;
+      g.fillStyle='rgba('+Math.round(40+R()*40)+',20,'+Math.round(80+R()*40)+',.92)';g.beginPath();g.ellipse(x,y,r,r*(.6+R()*.5),R()*3,0,7);g.fill();}
+    // invasive nests in dermis
+    [[650,520,30],[760,575,24],[900,505,26],[560,560,18]].forEach(function(n){g.fillStyle='rgba(215,140,180,1)';g.beginPath();g.ellipse(n[0],n[1],n[2]+8,n[2]*.7+6,.3,0,7);g.fill();
+      for(var i=0;i<26;i++){var a=R()*7,q=R()*n[2];g.fillStyle='rgba(45,20,90,.92)';g.beginPath();g.ellipse(n[0]+Math.cos(a)*q,n[1]+Math.sin(a)*q*.7,3+R()*3.5,2.5+R()*2.5,R()*3,0,7);g.fill();}});
+  }
+  if(labels){g.font='700 22px Segoe UI,Arial';var lb=function(t,x,y,ax,ay){g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(ax,ay);g.stroke();var tw=g.measureText(t).width;g.fillStyle='rgba(255,255,255,.92)';g.fillRect(x-6,y-24,tw+12,32);g.fillStyle='#111';g.fillText(t,x,y);};
+    lb('Top layer (dead skin cells)',30,40,180,top(180)-22);
+    lb('Epidermis: cell layers',30,top(60)+70,90,top(90)+60);
+    lb('Basement membrane',30,mem(200)+60,200,mem(200)+3);
+    lb('Dermis (support tissue)',120,610,180,560);
+    if(k==='B')lb('Scab over a healing cut',380,24,300,60);
+    if(k==='C'){lb('Crowded, disordered cells',700,30,720,140);lb('Membrane broken: cells invading',640,610,690,mem(690)+40);}
+  }
+}
+// ======================= state =======================
+var FIELDS={},TIS={};
+['A','B','C'].forEach(function(k){FIELDS[k]=buildField(k);});
+function tis(k){if(!TIS[k])TIS[k]=tissue(FIELDS[k],SAMPLES[k].kind,SAMPLES[k].seed);return TIS[k];}
+var TRAIN=[['meta',3],['inter',1],['ana',5],['pro',7],['telo',9],['inter',13],['meta',15],['pro',17],['ana',19],['telo',21]].map(function(t,i){
+  return {x:0,y:0,r:11,phase:t[0],ang:.4+i*.7,seed:1000+t[1]*77,dark:.5,irr:.05};});
+var S={part:0,score:{train:0,A:0,B:0,C:0,verdict:0},train:{i:0,picked:null,right:0},
+  smp:{},verdict:{cancer:null,fast:null},lens:true};
+['A','B','C'].forEach(function(k){S.smp[k]={stage:'low',ans:{},marks:{},submitted:false,result:null,miTries:0,miOK:false};});
+var PARTS=['Case brief','1 Training','2 Sample A','3 Sample B','4 Sample C','5 Verdict'];
+var cv=document.getElementById('cv'),g=cv.getContext('2d'),panel=document.getElementById('panel'),vcap=document.getElementById('vcap');
+function total(){var s=S.score;return s.train+s.A+s.B+s.C+s.verdict;}
+function partDone(i){if(i===0)return S.part>0;if(i===1)return S.train.i>=10;if(i>=2&&i<=4){var k='ABC'[i-2];return S.smp[k].miOK;}return S.verdict.cancer!==null&&S.verdict.fast!==null;}
+function tabs(){var t=document.getElementById('tabs');t.innerHTML='';PARTS.forEach(function(n,i){var b=document.createElement('button');b.textContent=n;b.className=(i===S.part?'on':(partDone(i)?'done':''));b.onclick=function(){S.part=i;render();};t.appendChild(b);});
+  document.getElementById('score').textContent='Score: '+total()+' / 50';}
+function stepList(items,now){return '<ol class="steps">'+items.map(function(t,i){return '<li class="'+(i<now?'done':(i===now?'now':''))+'">'+t+'</li>';}).join('')+'</ol>';}
+// ======================= view drawing =======================
+function drawField(k,reveal){
+  var T=tis(k);g.drawImage(T.canvas,0,0);var cells=FIELDS[k],sm=S.smp[k];
+  cells.forEach(function(c){drawCell(g,c);});
+  cells.forEach(function(c){var m=sm.marks[c.i],div=c.phase!=='inter';
+    if(!reveal){if(m){ring(c,'#ffd400',4);}}
+    else{if(m&&div)ring(c,'#19a34a',4);else if(!m&&div)ring(c,'#f97316',4,true);else if(m&&!div)cross(c);}
+  });
+}
+function ring(c,col,lw,dash){g.save();g.strokeStyle=col;g.lineWidth=lw;if(dash)g.setLineDash([7,5]);g.beginPath();g.arc(c.x,c.y,c.r*2.3,0,7);g.stroke();g.restore();}
+function cross(c){g.save();g.strokeStyle='#dc2626';g.lineWidth=4;var d=c.r*1.4;g.beginPath();g.moveTo(c.x-d,c.y-d);g.lineTo(c.x+d,c.y+d);g.moveTo(c.x+d,c.y-d);g.lineTo(c.x-d,c.y+d);g.stroke();g.restore();}
+function drawSingle(gc,c,size,bg){var s=size/80;gc.save();gc.fillStyle='#f1c2d6';gc.fillRect(0,0,size,size);
+  var R=rng(c.seed+3);for(var i=0;i<300;i++){gc.fillStyle='rgba(200,120,160,'+(R()*.12)+')';gc.fillRect(R()*size,R()*size,3,3);}
+  gc.translate(size/2,size/2);gc.scale(s*1.25,s*1.25);
+  gc.fillStyle=c.phase==='inter'?'rgba(238,176,204,1)':'rgba(248,220,234,1)';gc.strokeStyle='rgba(150,60,100,.8)';gc.lineWidth=1.2;
+  if(c.phase==='telo'){gc.beginPath();gc.ellipse(-12,0,15,21,0,0,7);gc.fill();gc.stroke();gc.beginPath();gc.ellipse(12,0,15,21,0,0,7);gc.fill();gc.stroke();}
+  else if(c.phase==='ana'){gc.beginPath();gc.ellipse(0,0,29,22,0,0,7);gc.fill();gc.stroke();}
+  else{gc.beginPath();gc.arc(0,0,25,0,7);gc.fill();gc.stroke();}
+  var cc=Object.assign({},c,{x:0,y:0,ang:c.phase==='telo'||c.phase==='ana'?0:c.ang});drawCell(gc,cc);gc.restore();}
+function clearView(msg){g.fillStyle='#2b1220';g.fillRect(0,0,W,H);if(msg){g.fillStyle='#f6e7ee';g.font='700 40px Segoe UI,Arial';g.textAlign='center';g.fillText(msg,W/2,H/2);g.textAlign='left';}}
+// ======================= panel per part =======================
+function render(){tabs();lensOff();
+  var p=S.part;
+  if(p===0)brief();else if(p===1)training();else if(p<=4)sample('ABC'[p-2]);else verdict();
+}
+function brief(){
+  clearView();var c=[['inter'],['pro'],['meta'],['ana'],['telo']];
+  // title card with a strip of sample tissue
+  g.drawImage(tis('C').canvas,0,0,W,H,0,0,W,H);FIELDS.C.forEach(function(c){drawCell(g,c);});g.fillStyle='rgba(43,18,32,.72)';g.fillRect(0,0,W,H);
+  g.fillStyle='#ffd166';g.font='800 54px Segoe UI,Arial';g.fillText('CASE FILE 4.1',60,120);g.fillStyle='#fff';g.font='700 36px Segoe UI,Arial';
+  ['Three skin samples arrived at the lab.','One of them is cancer.','Your job: find it, and prove it with evidence.'].forEach(function(t,i){g.fillText(t,60,210+i*58);});
+  g.font='400 24px Segoe UI,Arial';g.fillStyle='#f0d6e2';g.fillText('Images are drawn illustrations in the style of stained tissue (H&E stain:',60,460);g.fillText('nuclei and DNA purple, the rest of the cell pink).',60,492);
+  vcap.textContent='Case brief.';
+  panel.innerHTML='<h2>Case brief</h2><p class="big">You are a pathology trainee. A <b>pathologist</b> is a doctor who looks at tissue under a microscope to find disease.</p>'+
+  '<p>Cancer cells divide when they should not. So one clue is the <b>mitotic index</b>: the percent of cells that are dividing right now.</p>'+
+  '<div class="fb info"><b>Mitotic index</b> = (dividing cells &divide; total cells) &times; 100</div>'+
+  '<h3>Your path</h3>'+stepList(['<b>Part 1, Training:</b> learn to name each phase (10 cells).','<b>Parts 2-4, Samples A, B, C:</b> look at the tissue, click every dividing cell, find the mitotic index.','<b>Part 5, Verdict:</b> decide which sample is cancer.'],0)+
+  '<p>Copy every number onto your handout. Work alone. Points are only for fun; the handout is what gets graded.</p>'+
+  '<button class="go" id="bgo">Start Part 1: Training &#9654;</button>';
+  document.getElementById('bgo').onclick=function(){S.part=1;render();};
+}
+var GUIDE_TXT={inter:'<b>Interphase</b><br>Round nucleus, fine purple dots. Not dividing.',pro:'<b>Prophase</b><br>DNA bunches into thick dark threads.',meta:'<b>Metaphase</b><br>One dark bar across the middle.',ana:'<b>Anaphase</b><br>Two bars pulled apart.',telo:'<b>Telophase</b><br>Two dark clumps; cell pinching in two.'};
+function training(){
+  var t=S.train;clearView();
+  if(t.i<10){var c=TRAIN[t.i];var tmp=document.createElement('canvas');tmp.width=tmp.height=600;drawSingle(tmp.getContext('2d'),c,600);g.drawImage(tmp,250,20,600,600);
+    g.fillStyle='#fff';g.font='700 30px Segoe UI,Arial';g.fillText('Cell '+(t.i+1)+' of 10',40,60);vcap.textContent='Training cell, drawn and enlarged.';}
+  else{g.fillStyle='#ffd166';g.font='800 46px Segoe UI,Arial';g.fillText('Training complete: '+t.right+' / 10',60,300);vcap.textContent='';}
+  var guide='<div class="guide">'+['inter','pro','meta','ana','telo'].map(function(p,i){return '<div><canvas id="gd'+p+'" width="160" height="160"></canvas>'+GUIDE_TXT[p]+'</div>';}).join('')+'</div>';
+  var h='<h2>Part 1: Training</h2><p>Use the field guide. For each enlarged cell, click the phase you see.</p>'+guide;
+  if(t.i<10){h+='<div class="q"><b class="n">Cell '+(t.i+1)+' of 10.</b> Which phase is this?<br>'+['inter','pro','meta','ana','telo'].map(function(p){return '<button class="pick" data-p="'+p+'" '+(t.picked?'disabled':'')+'>'+PH[p]+'</button>';}).join('')+'</div>';
+    if(t.picked){var c2=TRAIN[t.i],ok=t.picked===c2.phase;h+='<div class="fb '+(ok?'ok':'no')+'">'+(ok?'Correct. ':'Not quite. This is <b>'+PH[c2.phase]+'</b>. ')+GUIDE_TXT[c2.phase].replace(/<br>/,': ').replace(/<\/?b>/g,'')+'</div><button class="go" id="bnext">'+(t.i<9?'Next cell &#9654;':'Finish training &#9654;')+'</button>';}
+    h+='<p class="tally">Correct so far: '+t.right+' / '+t.i+'</p>';}
+  else h+='<div class="fb ok"><b>Training score: '+t.right+' / 10.</b> Write it on your handout (Part B).</div><button class="go" id="bnext2">Go to Part 2: Sample A &#9654;</button>';
+  panel.innerHTML=h;
+  ['inter','pro','meta','ana','telo'].forEach(function(p,i){drawSingle(document.getElementById('gd'+p).getContext('2d'),{phase:p,r:11,ang:.5,seed:500+i*31,dark:.5,irr:.05},160);});
+  panel.querySelectorAll('button.pick').forEach(function(b){b.onclick=function(){t.picked=b.dataset.p;if(t.picked===TRAIN[t.i].phase){t.right++;S.score.train++;}render();};});
+  var bn=document.getElementById('bnext');if(bn)bn.onclick=function(){t.i++;t.picked=null;render();};
+  var bn2=document.getElementById('bnext2');if(bn2)bn2.onclick=function(){S.part=2;render();};
+}
+var CLUEQ={layers:'Are the cell layers neat and in order, bottom to top?',membrane:'Is the basement membrane (the dark wavy line under the cell layers) unbroken all the way across?',nuclei:'Look at the zoomed-in field. Are the nuclei about the same size and shape?'};
+var CLUEX={layers:{true:'Yes. Rows of cells sit in order: round cells at the bottom, flatter cells toward the top.',false:'No. On the right side the cells are piled up in a crowded, disordered mass.'},
+  membrane:{true:'Yes. The line is unbroken. The cells stay where they belong.',false:'No. The line is broken, and groups of cells have pushed down into the dermis. This is called invasion.'},
+  nuclei:{true:'Yes. The nuclei are all about the same size and shape.',false:'No. The nuclei vary a lot in size and shape, and many are very dark with large nucleoli.'}};
+function sample(k){
+  var sm=S.smp[k],s=SAMPLES[k],idx='ABC'.indexOf(k);
+  var stg=sm.stage;
+  var steps=['Low power: answer clues 1 and 2.','High power: click every dividing cell, then <b>Submit my count</b>.','Check your marks, answer clue 3, and type the mitotic index.','Read the lab note. Copy everything onto your handout.'];
+  var now={low:0,count:1,result:2,note:3}[stg];
+  var h='<h2>Part '+(idx+2)+': '+s.name+'</h2>'+stepList(steps,now);
+  if(stg==='low'){clearView();lowPower(g,k,!!(sm.ans.layers!==undefined&&sm.ans.membrane!==undefined));vcap.textContent=s.name+', low power (about 40x): a slice through the skin. Drawn illustration.';
+    h+=clueQ(k,'layers',1)+clueQ(k,'membrane',2);
+    if(sm.ans.layers!==undefined&&sm.ans.membrane!==undefined)h+='<p class="note">Labels are now shown on the picture.</p><button class="go" id="bcount">Zoom in to high power &#9654;</button>';
+  } else if(stg==='count'){
+    drawField(k,false);lensOn(k);var n=Object.keys(sm.marks).length;
+    vcap.textContent=s.name+', high power (about 400x). Click a cell to mark it; click again to unmark. A magnifier follows your mouse. Drawn illustration.';
+    h+='<p class="big">Click every cell that is <b>dividing</b> (prophase, metaphase, anaphase or telophase, or anything that looks like a strange division). Skip interphase cells.</p>'+
+      '<p class="tally">You have marked: '+n+'</p><button class="go" id="bsub">Submit my count</button><button id="blens">Magnifier: '+(S.lens?'on':'off')+'</button>'+
+      '<p class="note">Tip: sweep the picture in rows, left to right, top to bottom, so you do not miss any.</p>';
+  } else {
+    drawField(k,true);var r=sm.result;vcap.textContent=s.name+', high power with answers. Green = you found it. Orange dashed = you missed it. Red X = not dividing.';
+    var tc=trueCount(k);
+    h+='<div class="fb info"><b>Your marks:</b> '+r.hit+' correct, '+r.miss+' missed, '+r.fp+' marked by mistake. (+'+r.pts+' points)</div>'+
+      '<div class="fb ok big"><b>Pathologist\'s count:</b> '+tc+' dividing cells out of '+s.N+' total cells.</div>'+
+      '<p class="note">Breakdown: '+Object.keys(s.div).map(function(p){return s.div[p]+' '+PH[p].toLowerCase();}).join(', ')+'. Use the pathologist\'s count on your handout.</p>'+
+      clueQ(k,'nuclei',3);
+    if(sm.ans.nuclei!==undefined){
+      h+='<div class="q"><b class="n">Mitotic index.</b> Work it out on your handout first, then type it here (one decimal place).<br>MI = '+tc+' &divide; '+s.N+' &times; 100 = <input type="number" step="0.1" id="mi" '+(sm.miOK?'disabled value="'+sm.miVal+'"':'')+'> % <button id="bmi" '+(sm.miOK?'disabled':'')+'>Check</button>'+
+        (sm.miMsg?'<div class="fb '+(sm.miOK?'ok':'no')+'">'+sm.miMsg+'</div>':'')+'</div>';
+      if(sm.miOK)h+='<div class="lab">'+s.note+'</div><p>Copy the clues, counts, mitotic index and lab note onto your handout (Part C).</p><button class="go" id="bnextS">'+(k!=='C'?'Go to Part '+(idx+3)+': Sample '+'ABC'[idx+1]+' &#9654;':'Go to Part 5: Verdict &#9654;')+'</button>';
+    }
+  }
+  panel.innerHTML=h;
+  panel.querySelectorAll('button[data-clue]').forEach(function(b){b.onclick=function(){var q=b.dataset.clue,v=b.dataset.v==='1';if(sm.ans[q]!==undefined)return;sm.ans[q]=v;if(v===s.clues[q])S.score[k]++;render();};});
+  var bc=document.getElementById('bcount');if(bc)bc.onclick=function(){sm.stage='count';render();};
+  var bs=document.getElementById('bsub');if(bs)bs.onclick=function(){
+    var hit=0,miss=0,fp=0;FIELDS[k].forEach(function(c){var m=!!sm.marks[c.i],d=c.phase!=='inter';if(m&&d)hit++;else if(!m&&d)miss++;else if(m&&!d)fp++;});
+    var pts=Math.max(0,5-miss-fp);sm.result={hit:hit,miss:miss,fp:fp,pts:pts};S.score[k]+=pts;sm.stage='result';render();};
+  var bl=document.getElementById('blens');if(bl)bl.onclick=function(){S.lens=!S.lens;render();};
+  var bm=document.getElementById('bmi');if(bm)bm.onclick=function(){var v=parseFloat(document.getElementById('mi').value);if(isNaN(v))return;sm.miTries++;var t=trueMI(k);
+    if(Math.abs(v-t)<=0.06||Math.abs(v-Math.round(t*10)/10)<0.001){sm.miOK=true;sm.miVal=v;var add=sm.miTries===1?2:1;S.score[k]+=add;sm.miMsg='Correct: '+(Math.round(t*100)/100)+'%. (+'+add+' points)';sm.stage='note';}
+    else sm.miMsg=(v>50?'Too big. Did you divide in the right order? Dividing cells go on top.':(v<1&&t>1?'Too small. Did you forget to multiply by 100?':'Not quite. Divide the dividing cells by the total cells, then multiply by 100. Round to one decimal.'));render();};
+  var bn=document.getElementById('bnextS');if(bn)bn.onclick=function(){S.part=idx+3;render();};
+}
+function clueQ(k,q,n){var sm=S.smp[k],a=sm.ans[q],s=SAMPLES[k];var h='<div class="q"><b class="n">Clue '+n+'.</b> '+CLUEQ[q]+'<br><button data-clue="'+q+'" data-v="1" '+(a!==undefined?'disabled':'')+'>Yes</button><button data-clue="'+q+'" data-v="0" '+(a!==undefined?'disabled':'')+'>No</button>';
+  if(a!==undefined){var ok=a===s.clues[q];h+='<div class="fb '+(ok?'ok':'no')+'">'+(ok?'Correct. ':'Look again. ')+CLUEX[q][s.clues[q]]+'</div>';}return h+'</div>';}
+function verdict(){
+  clearView();var v=S.verdict;
+  // case board: three thumbnails
+  ['A','B','C'].forEach(function(k,i){var x=20+i*362;g.save();g.beginPath();g.rect(x,70,340,250);g.clip();g.translate(x,70);g.scale(340/W*1.6,250/H*1.6);var T=tis(k);g.drawImage(T.canvas,0,0);FIELDS[k].forEach(function(c){drawCell(g,c);});g.restore();
+    var lc=document.createElement('canvas');lc.width=W;lc.height=H;lowPower(lc.getContext('2d'),k,false);g.drawImage(lc,0,0,W,H*0.9,x,340,340,250);
+    g.fillStyle='#ffd166';g.font='800 30px Segoe UI,Arial';g.fillText(SAMPLES[k].name,x,52);});
+  g.fillStyle='#f6e7ee';g.font='600 20px Segoe UI,Arial';g.fillText('Top: high power (zoomed in).   Bottom: low power (whole slice).',20,622);
+  vcap.textContent='Case board.';
+  var rows=['A','B','C'].map(function(k){var sm=S.smp[k],yn=function(x){return x===undefined?'-':(x?'Yes':'No');};return '<tr><th>'+k+'</th><td>'+yn(sm.ans.layers)+'</td><td>'+yn(sm.ans.membrane)+'</td><td>'+yn(sm.ans.nuclei)+'</td><td>'+(sm.miOK?(Math.round(trueMI(k)*100)/100)+'%':'-')+'</td></tr>';}).join('');
+  var h='<h2>Part 5: Verdict</h2><p>Your case board (from your answers):</p><table><tr><th>Sample</th><th>Layers in order?</th><th>Membrane unbroken?</th><th>Nuclei same size?</th><th>Mitotic index</th></tr>'+rows+'</table>';
+  if(!['A','B','C'].every(function(k){return S.smp[k].miOK;}))h+='<div class="fb no">Finish Samples A, B and C first.</div>';
+  else{
+    h+='<div class="q"><b class="n">Question 1.</b> Which sample is cancer?<br>'+['A','B','C'].map(function(k){return '<button class="pick" data-v1="'+k+'" '+(v.cancer?'disabled':'')+'>Sample '+k+'</button>';}).join('')+(v.cancer?'<div class="fb '+(v.cancer==='C'?'ok':'no')+'">'+(v.cancer==='C'?'Correct.':'No. The answer is Sample C.')+'</div>':'')+'</div>';
+    h+='<div class="q"><b class="n">Question 2.</b> Which sample has a lot of dividing cells but is <b>not</b> cancer?<br>'+['A','B','C'].map(function(k){return '<button class="pick" data-v2="'+k+'" '+(v.fast?'disabled':'')+'>Sample '+k+'</button>';}).join('')+(v.fast?'<div class="fb '+(v.fast==='B'?'ok':'no')+'">'+(v.fast==='B'?'Correct.':'No. The answer is Sample B.')+'</div>':'')+'</div>';
+    if(v.cancer&&v.fast){var t=total(),rank=t>=45?'Chief pathologist':t>=35?'Senior pathologist':'Pathology resident';
+      h+='<div class="lab"><b>Pathologist\'s report.</b> Sample C is a skin cancer (squamous cell carcinoma). Evidence: the highest mitotic index (15%), abnormal 3-pole divisions, disordered layers, nuclei of many sizes, and a broken basement membrane with cells invading the dermis. Its TP53 gene is mutated, so its G1 checkpoint cannot stop damaged cells from dividing.<br><br>Sample B divides fast (8.8%) because a cut is healing. Its divisions are normal, its layers are in order, and its membrane is unbroken. <b>A high mitotic index alone does not prove cancer.</b></div>'+
+        '<div class="badge">Case closed: '+t+' / 50 &middot; '+rank+'</div><p>Write your score on the handout. Then write your claim, evidence and reasoning (Part D).</p>';}
+  }
+  panel.innerHTML=h;
+  panel.querySelectorAll('button[data-v1]').forEach(function(b){b.onclick=function(){v.cancer=b.dataset.v1;if(v.cancer==='C')S.score.verdict+=5;render();};});
+  panel.querySelectorAll('button[data-v2]').forEach(function(b){b.onclick=function(){v.fast=b.dataset.v2;if(v.fast==='B')S.score.verdict+=5;render();};});
+}
+// ======================= clicking + magnifier =======================
+var curK=null,lens=document.getElementById('lens'),lg=lens.getContext('2d');
+function lensOn(k){curK=k;}
+function lensOff(){curK=null;lens.style.display='none';}
+function evPos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,sx:e.clientX-r.left,sy:e.clientY-r.top,sc:r.width/W};}
+cv.addEventListener('click',function(e){if(S.part<2||S.part>4)return;var k='ABC'[S.part-2],sm=S.smp[k];if(sm.stage!=='count')return;var p=evPos(e);
+  var px=Math.max(0,Math.min(W-1,Math.round(p.x))),py=Math.max(0,Math.min(H-1,Math.round(p.y)));var i=tis(k).lab[py*W+px];
+  if(sm.marks[i])delete sm.marks[i];else sm.marks[i]=1;render();if(S.lens)moveLens(e);});
+function moveLens(e){if(!curK||!S.lens){lens.style.display='none';return;}var p=evPos(e),Z=2.4,sz=220;lens.style.display='block';
+  var css=sz/ (1);lens.style.width=sz+'px';lens.style.height=sz+'px';lens.style.left=(p.sx-sz/2)+'px';lens.style.top=(p.sy-sz/2-sz*0.62)+'px';
+  lg.clearRect(0,0,sz,sz);lg.save();lg.beginPath();lg.arc(sz/2,sz/2,sz/2-2,0,7);lg.clip();lg.fillStyle='#000';lg.fillRect(0,0,sz,sz);var src=sz/Z/p.sc;lg.drawImage(cv,p.x-src/2,p.y-src/2,src,src,0,0,sz,sz);lg.restore();lg.strokeStyle='#111';lg.lineWidth=4;lg.beginPath();lg.arc(sz/2,sz/2,sz/2-2,0,7);lg.stroke();
+  lg.strokeStyle='rgba(0,0,0,.6)';lg.lineWidth=1;lg.beginPath();lg.moveTo(sz/2-8,sz/2);lg.lineTo(sz/2+8,sz/2);lg.moveTo(sz/2,sz/2-8);lg.lineTo(sz/2,sz/2+8);lg.stroke();}
+cv.addEventListener('mousemove',moveLens);cv.addEventListener('mouseleave',function(){lens.style.display='none';});
+// ======================= screenshot modes (used to build the slides) =======================
+var Q=new URLSearchParams(location.search);
+if(Q.get('shot')){var sh=Q.get('shot'),k=Q.get('s')||'A';document.body.innerHTML='<canvas id="cv" width="1100" height="640"></canvas>';cv=document.getElementById('cv');g=cv.getContext('2d');document.body.style.margin=0;
+  if(sh==='field'){var reveal=Q.get('reveal')==='1';if(reveal){FIELDS[k].forEach(function(c){if(c.phase!=='inter')S.smp[k].marks[c.i]=1;});}drawField(k,reveal);}
+  else if(sh==='low')lowPower(g,k,Q.get('labels')==='1');
+  else if(sh==='phases'){cv.width=1600;cv.height=420;g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1600,420);var P=['inter','pro','meta','ana','telo','abn'];
+    P.forEach(function(p,i){var t=document.createElement('canvas');t.width=t.height=250;drawSingle(t.getContext('2d'),{phase:p,r:11,ang:p==='inter'?.5:0,seed:500+i*31,dark:p==='abn'?.9:.5,irr:p==='abn'?.2:.05},250);g.drawImage(t,12+i*264,10);
+      g.fillStyle='#111';g.font='700 26px Arial';g.textAlign='center';g.fillText(p==='abn'?'Abnormal (3 poles)':PH[p],12+i*264+125,300);});
+    g.textAlign='left';}
+} else render();
+</script>
+</body></html>

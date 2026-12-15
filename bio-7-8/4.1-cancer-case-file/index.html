@@ -56,15 +56,15 @@ function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.i
 var W=1100,H=640;
 // ======================= case data (fixed: every student gets the same numbers) =======================
 var SAMPLES={
- A:{name:'Sample A',N:150,cols:15,rows:10,jit:.12,seed:11,div:{pro:1,meta:1,telo:1},kind:'normal',
-    clues:{layers:true,membrane:true,nuclei:true},
-    note:'<b>Lab note, Sample A.</b> TP53 gene test: normal. Patient history: routine skin check. No growths or cuts at this spot.'},
- B:{name:'Sample B',N:160,cols:16,rows:10,jit:.15,seed:23,div:{pro:5,meta:4,ana:3,telo:2},kind:'wound',
-    clues:{layers:true,membrane:true,nuclei:true},
-    note:'<b>Lab note, Sample B.</b> TP53 gene test: normal. Patient history: sample taken from the edge of a cut that is healing (5 days old).'},
- C:{name:'Sample C',N:140,seed:37,div:{pro:6,meta:5,ana:3,telo:3,abn:4},kind:'tumor',
-    clues:{layers:false,membrane:false,nuclei:false},
-    note:'<b>Lab note, Sample C.</b> TP53 gene test: <b>mutation found</b>. Patient history: a scaly skin growth that has gotten bigger over 6 months.'}
+ A:{name:'Sample A',N:160,cols:16,rows:10,jit:.15,seed:23,div:{pro:5,meta:4,ana:3,telo:2},kind:'wound',
+    clues:{layers:true,membrane:false,nuclei:true},
+    note:'<b>Lab note, Sample A.</b> TP53 gene test: normal. Patient history: sample taken from the edge of a cut that is healing (5 days old).'},
+ B:{name:'Sample B',N:140,seed:37,div:{pro:6,meta:5,ana:3,telo:3,abn:4},kind:'tumor',
+    clues:{layers:false,membrane:true,nuclei:false},
+    note:'<b>Lab note, Sample B.</b> TP53 gene test: mutation found. Patient history: a scaly skin growth that has gotten bigger over 6 months.'},
+ C:{name:'Sample C',N:150,cols:15,rows:10,jit:.12,seed:11,div:{pro:1,meta:1,telo:1},kind:'normal',
+    clues:{layers:true,membrane:false,nuclei:true},
+    note:'<b>Lab note, Sample C.</b> TP53 gene test: normal. Patient history: routine skin check. No growths or cuts at this spot.'}
 };
 var PH={inter:'Interphase',pro:'Prophase',meta:'Metaphase',ana:'Anaphase',telo:'Telophase',abn:'Abnormal mitosis (3 poles)'};
 function trueCount(k){var d=SAMPLES[k].div,n=0;for(var p in d)n+=d[p];return n;}
@@ -142,9 +142,9 @@ function drawCell(g,c){
 }
 // ======================= low-power views =======================
 function lowPower(g,k,labels){
-  var R=rng(SAMPLES[k].seed+99),w=W,h=H;g.fillStyle='#fbf8f6';g.fillRect(0,0,w,h);
+  var R=rng(SAMPLES[k].seed+99),w=W,h=H,KD=SAMPLES[k].kind;g.fillStyle='#fbf8f6';g.fillRect(0,0,w,h);
   var top=function(x){return 95+Math.sin(x/90)*8;};
-  var thick=k==='B'?200:150;
+  var thick=KD==='wound'?200:150;
   var mem=function(x){return top(x)+thick+Math.sin(x/70+1)*22+Math.sin(x/23)*6;};
   // dermis
   g.fillStyle='#f2c9da';g.fillRect(0,0,w,h);
@@ -156,23 +156,23 @@ function lowPower(g,k,labels){
   g.fillStyle='#fbf8f6';g.beginPath();g.moveTo(0,0);for(var x=0;x<=w;x+=10)g.lineTo(x,top(x)-30);g.lineTo(w,0);g.closePath();g.fill();
   // keratin layer
   for(var L=0;L<6;L++){g.strokeStyle='rgba(225,120,160,.8)';g.lineWidth=3;g.beginPath();for(var x=0;x<=w;x+=10){var y=top(x)-28+L*5+Math.sin(x/37+L)*2;x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
-  if(k==='B'){g.fillStyle='rgba(120,40,30,.9)';g.beginPath();g.moveTo(80,top(80)-26);g.bezierCurveTo(160,20,330,25,420,top(420)-26);g.closePath();g.fill();
+  if(KD==='wound'){g.fillStyle='rgba(120,40,30,.9)';g.beginPath();g.moveTo(80,top(80)-26);g.bezierCurveTo(160,20,330,25,420,top(420)-26);g.closePath();g.fill();
     for(var i=0;i<60;i++){g.fillStyle='rgba(200,40,40,.8)';g.beginPath();g.arc(100+R()*300,top(250)-40+R()*22,2,0,7);g.fill();}}
   // epidermis
   var tumX0=520,tumX1=1000;
-  function inTumor(x){return k==='C'&&x>tumX0&&x<tumX1;}
+  function inTumor(x){return KD==='tumor'&&x>tumX0&&x<tumX1;}
   for(var x=4;x<w;x+=8){var t0=top(x)-4,t1=mem(x);
     if(inTumor(x))continue;
     g.fillStyle='rgba(236,170,200,1)';g.fillRect(x-4,t0,8,t1-t0);}
   for(var x=6;x<w;x+=11){if(inTumor(x))continue;var t0=top(x),t1=mem(x);
     for(var y=t1-6;y>t0;y-=10){var f=(t1-y)/(t1-t0);if(R()<.15)continue;var rx=3.2+f*4,ry=3.4-f*2.2;
       g.fillStyle='rgba('+Math.round(70+f*60)+','+Math.round(40+f*40)+','+Math.round(120+f*40)+',.9)';g.beginPath();g.ellipse(x+(R()-.5)*3,y,rx,Math.max(1,ry),0,0,7);g.fill();}
-    var bd=k==='B'?2:1;for(var b=0;b<bd;b++){g.fillStyle='rgba(55,28,100,.95)';g.beginPath();g.ellipse(x,t1-5-b*8,3.2,4.2,0,0,7);g.fill();}}
+    var bd=KD==='wound'?2:1;for(var b=0;b<bd;b++){g.fillStyle='rgba(55,28,100,.95)';g.beginPath();g.ellipse(x,t1-5-b*8,3.2,4.2,0,0,7);g.fill();}}
   // basement membrane
   g.strokeStyle='#8c1d4a';g.lineWidth=2.5;g.setLineDash([]);
   g.beginPath();var on=false;for(var x=0;x<=w;x+=4){var gap=inTumor(x)&&((x>600&&x<690)||(x>780&&x<880));if(gap){on=false;continue;}var y=mem(x)+2;on?g.lineTo(x,y):g.moveTo(x,y);on=true;}g.stroke();
   // tumor mass
-  if(k==='C'){
+  if(KD==='tumor'){
     var TP=new Path2D();TP.moveTo(tumX0,top(tumX0)-6);TP.bezierCurveTo(600,30,700,60,760,45);TP.bezierCurveTo(840,30,900,70,tumX1,top(tumX1)-6);TP.lineTo(tumX1,mem(tumX1));TP.bezierCurveTo(960,330,930,380,880,370);TP.bezierCurveTo(850,430,800,450,760,410);TP.bezierCurveTo(720,460,650,440,640,380);TP.bezierCurveTo(590,390,560,340,tumX0,mem(tumX0));TP.closePath();
     g.fillStyle='rgba(215,140,180,1)';g.fill(TP);
     for(var i=0;i<1400;i++){var x=tumX0+R()*(tumX1-tumX0),y=30+R()*440;if(!g.isPointInPath(TP,x,y))continue;var r=3+R()*5;
@@ -186,15 +186,15 @@ function lowPower(g,k,labels){
     lb('Epidermis: cell layers',30,top(60)+70,90,top(90)+60);
     lb('Basement membrane',30,mem(200)+60,200,mem(200)+3);
     lb('Dermis (support tissue)',120,610,180,560);
-    if(k==='B')lb('Scab over a healing cut',380,24,300,60);
-    if(k==='C'){lb('Crowded, disordered cells',700,30,720,140);lb('Membrane broken: cells invading',640,610,690,mem(690)+40);}
+    if(KD==='wound')lb('Scab over a healing cut',380,24,300,60);
+    if(KD==='tumor'){lb('Crowded, disordered cells',700,30,720,140);lb('Membrane broken: cells invading',640,610,690,mem(690)+40);}
   }
 }
 // ======================= state =======================
 var FIELDS={},TIS={};
 ['A','B','C'].forEach(function(k){FIELDS[k]=buildField(k);});
 function tis(k){if(!TIS[k])TIS[k]=tissue(FIELDS[k],SAMPLES[k].kind,SAMPLES[k].seed);return TIS[k];}
-var TRAIN=[['meta',3],['inter',1],['ana',5],['pro',7],['telo',9],['inter',13],['meta',15],['pro',17],['ana',19],['telo',21]].map(function(t,i){
+var TRAIN=[['pro',3],['inter',1],['meta',5],['inter',7],['telo',9],['ana',13],['pro',15],['meta',17],['inter',19],['ana',21]].map(function(t,i){
   return {x:0,y:0,r:11,phase:t[0],ang:.4+i*.7,seed:1000+t[1]*77,dark:.5,irr:.05};});
 var S={part:0,score:{train:0,A:0,B:0,C:0,verdict:0},train:{i:0,picked:null,right:0},
   smp:{},verdict:{cancer:null,fast:null},lens:true};
@@ -234,7 +234,7 @@ function render(){tabs();lensOff();
 function brief(){
   clearView();var c=[['inter'],['pro'],['meta'],['ana'],['telo']];
   // title card with a strip of sample tissue
-  g.drawImage(tis('C').canvas,0,0,W,H,0,0,W,H);FIELDS.C.forEach(function(c){drawCell(g,c);});g.fillStyle='rgba(43,18,32,.72)';g.fillRect(0,0,W,H);
+  g.drawImage(tis('B').canvas,0,0,W,H,0,0,W,H);FIELDS.B.forEach(function(c){drawCell(g,c);});g.fillStyle='rgba(43,18,32,.72)';g.fillRect(0,0,W,H);
   g.fillStyle='#ffd166';g.font='800 54px Segoe UI,Arial';g.fillText('CASE FILE 4.1',60,120);g.fillStyle='#fff';g.font='700 36px Segoe UI,Arial';
   ['Three skin samples arrived at the lab.','One of them is cancer.','Your job: find it, and prove it with evidence.'].forEach(function(t,i){g.fillText(t,60,210+i*58);});
   g.font='400 24px Segoe UI,Arial';g.fillStyle='#f0d6e2';g.fillText('Images are drawn illustrations in the style of stained tissue (H&E stain:',60,460);g.fillText('nuclei and DNA purple, the rest of the cell pink).',60,492);
@@ -265,9 +265,9 @@ function training(){
   var bn=document.getElementById('bnext');if(bn)bn.onclick=function(){t.i++;t.picked=null;render();};
   var bn2=document.getElementById('bnext2');if(bn2)bn2.onclick=function(){S.part=2;render();};
 }
-var CLUEQ={layers:'Are the cell layers neat and in order, bottom to top?',membrane:'Is the basement membrane (the dark wavy line under the cell layers) unbroken all the way across?',nuclei:'Look at the zoomed-in field. Are the nuclei about the same size and shape?'};
+var CLUEQ={layers:'Are the cell layers neat and in order, bottom to top?',membrane:'Is the basement membrane (the dark wavy line under the cell layers) broken anywhere?',nuclei:'Look at the zoomed-in field. Are the nuclei about the same size and shape?'};
 var CLUEX={layers:{true:'Yes. Rows of cells sit in order: round cells at the bottom, flatter cells toward the top.',false:'No. On the right side the cells are piled up in a crowded, disordered mass.'},
-  membrane:{true:'Yes. The line is unbroken. The cells stay where they belong.',false:'No. The line is broken, and groups of cells have pushed down into the dermis. This is called invasion.'},
+  membrane:{false:'No. The line is unbroken. The cells stay where they belong.',true:'Yes. The line is broken, and groups of cells have pushed down into the dermis. This is called invasion.'},
   nuclei:{true:'Yes. The nuclei are all about the same size and shape.',false:'No. The nuclei vary a lot in size and shape, and many are very dark with large nucleoli.'}};
 function sample(k){
   var sm=S.smp[k],s=SAMPLES[k],idx='ABC'.indexOf(k);
@@ -320,18 +320,18 @@ function verdict(){
   g.fillStyle='#f6e7ee';g.font='600 20px Segoe UI,Arial';g.fillText('Top: high power (zoomed in).   Bottom: low power (whole slice).',20,622);
   vcap.textContent='Case board.';
   var rows=['A','B','C'].map(function(k){var sm=S.smp[k],yn=function(x){return x===undefined?'-':(x?'Yes':'No');};return '<tr><th>'+k+'</th><td>'+yn(sm.ans.layers)+'</td><td>'+yn(sm.ans.membrane)+'</td><td>'+yn(sm.ans.nuclei)+'</td><td>'+(sm.miOK?(Math.round(trueMI(k)*100)/100)+'%':'-')+'</td></tr>';}).join('');
-  var h='<h2>Part 5: Verdict</h2><p>Your case board (from your answers):</p><table><tr><th>Sample</th><th>Layers in order?</th><th>Membrane unbroken?</th><th>Nuclei same size?</th><th>Mitotic index</th></tr>'+rows+'</table>';
+  var h='<h2>Part 5: Verdict</h2><p>Your case board (from your answers):</p><table><tr><th>Sample</th><th>Layers in order?</th><th>Membrane broken?</th><th>Nuclei same size?</th><th>Mitotic index</th></tr>'+rows+'</table>';
   if(!['A','B','C'].every(function(k){return S.smp[k].miOK;}))h+='<div class="fb no">Finish Samples A, B and C first.</div>';
   else{
-    h+='<div class="q"><b class="n">Question 1.</b> Which sample is cancer?<br>'+['A','B','C'].map(function(k){return '<button class="pick" data-v1="'+k+'" '+(v.cancer?'disabled':'')+'>Sample '+k+'</button>';}).join('')+(v.cancer?'<div class="fb '+(v.cancer==='C'?'ok':'no')+'">'+(v.cancer==='C'?'Correct.':'No. The answer is Sample C.')+'</div>':'')+'</div>';
-    h+='<div class="q"><b class="n">Question 2.</b> Which sample has a lot of dividing cells but is <b>not</b> cancer?<br>'+['A','B','C'].map(function(k){return '<button class="pick" data-v2="'+k+'" '+(v.fast?'disabled':'')+'>Sample '+k+'</button>';}).join('')+(v.fast?'<div class="fb '+(v.fast==='B'?'ok':'no')+'">'+(v.fast==='B'?'Correct.':'No. The answer is Sample B.')+'</div>':'')+'</div>';
+    h+='<div class="q"><b class="n">Question 1.</b> Which sample is cancer?<br>'+['A','B','C'].map(function(k){return '<button class="pick" data-v1="'+k+'" '+(v.cancer?'disabled':'')+'>Sample '+k+'</button>';}).join('')+(v.cancer?'<div class="fb '+(v.cancer==='B'?'ok':'no')+'">'+(v.cancer==='B'?'Correct.':'No. The answer is Sample B.')+'</div>':'')+'</div>';
+    h+='<div class="q"><b class="n">Question 2.</b> Which sample has a lot of dividing cells but is <b>not</b> cancer?<br>'+['A','B','C'].map(function(k){return '<button class="pick" data-v2="'+k+'" '+(v.fast?'disabled':'')+'>Sample '+k+'</button>';}).join('')+(v.fast?'<div class="fb '+(v.fast==='A'?'ok':'no')+'">'+(v.fast==='A'?'Correct.':'No. The answer is Sample A.')+'</div>':'')+'</div>';
     if(v.cancer&&v.fast){var t=total(),rank=t>=45?'Chief pathologist':t>=35?'Senior pathologist':'Pathology resident';
-      h+='<div class="lab"><b>Pathologist\'s report.</b> Sample C is a skin cancer (squamous cell carcinoma). Evidence: the highest mitotic index (15%), abnormal 3-pole divisions, disordered layers, nuclei of many sizes, and a broken basement membrane with cells invading the dermis. Its TP53 gene is mutated, so its G1 checkpoint cannot stop damaged cells from dividing.<br><br>Sample B divides fast (8.8%) because a cut is healing. Its divisions are normal, its layers are in order, and its membrane is unbroken. <b>A high mitotic index alone does not prove cancer.</b></div>'+
+      h+='<div class="lab"><b>Pathologist\'s report.</b> Sample B is a skin cancer (squamous cell carcinoma). Evidence: the highest mitotic index (15%), abnormal 3-pole divisions, disordered layers, nuclei of many sizes, and a broken basement membrane with cells invading the dermis. Its TP53 gene is mutated, so its G1 checkpoint cannot stop damaged cells from dividing.<br><br>Sample A divides fast (8.8%) because a cut is healing. Its divisions are normal, its layers are in order, and its membrane is unbroken. <b>A high mitotic index alone does not prove cancer.</b></div>'+
         '<div class="badge">Case closed: '+t+' / 50 &middot; '+rank+'</div><p>Write your score on the handout. Then write your claim, evidence and reasoning (Part D).</p>';}
   }
   panel.innerHTML=h;
-  panel.querySelectorAll('button[data-v1]').forEach(function(b){b.onclick=function(){v.cancer=b.dataset.v1;if(v.cancer==='C')S.score.verdict+=5;render();};});
-  panel.querySelectorAll('button[data-v2]').forEach(function(b){b.onclick=function(){v.fast=b.dataset.v2;if(v.fast==='B')S.score.verdict+=5;render();};});
+  panel.querySelectorAll('button[data-v1]').forEach(function(b){b.onclick=function(){v.cancer=b.dataset.v1;if(v.cancer==='B')S.score.verdict+=5;render();};});
+  panel.querySelectorAll('button[data-v2]').forEach(function(b){b.onclick=function(){v.fast=b.dataset.v2;if(v.fast==='A')S.score.verdict+=5;render();};});
 }
 // ======================= clicking + magnifier =======================
 var curK=null,lens=document.getElementById('lens'),lg=lens.getContext('2d');
